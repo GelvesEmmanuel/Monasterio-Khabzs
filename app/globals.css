@@ -1,0 +1,308 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+
+  /* ── Design tokens (docs/theme.css) ── */
+  --background: #F7F4EF;
+  --foreground: #1C2B25;
+  --card: #FDFCF9;
+  --card-foreground: #1C2B25;
+  --popover: #FDFCF9;
+  --popover-foreground: #1C2B25;
+  --primary: #1D4339;
+  --primary-foreground: #FDFCF9;
+  --secondary: #EDF2EF;
+  --secondary-foreground: #1D4339;
+  --muted: #EDF2EF;
+  --muted-foreground: #6B8278;
+  --accent: #C9A84C;
+  --accent-foreground: #FDFCF9;
+  --destructive: #c0392b;
+  --destructive-foreground: #ffffff;
+  --border: rgba(29, 67, 57, 0.12);
+  --input: transparent;
+  --input-background: #F0EDE6;
+  --switch-background: #A8C4B8;
+  --ring: rgba(29, 67, 57, 0.35);
+  --radius: 1rem;
+  --success: #7BAE7F;
+  --warning: #e6b566;
+  --sage: #7A9E8E;
+  --forest: #1D4339;
+  --gold: #C9A84C;
+  --beige: #F5F0E8;
+  --cream: #FDFCF9;
+  --font-weight-medium: 500;
+  --font-weight-normal: 400;
+
+  /* ── Legacy aliases (backward compat) ── */
+  --surface: var(--card);
+  --text-secondary: var(--muted-foreground);
+  --primary-dark: var(--primary);
+  --background-secondary: var(--muted);
+  --error: var(--destructive);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-input-background: var(--input-background);
+  --color-switch-background: var(--switch-background);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--font-inter);
+  --color-success: var(--success);
+  --color-leaf-green: #2D6A4F;
+  --color-bot-green: #1D4339;
+  --color-card-cream: var(--cream);
+  --color-message-assistant: var(--beige);
+  --color-message-user: var(--primary);
+  --color-input-border: var(--border);
+}
+
+body {
+  background: var(--background) !important;
+  color: var(--foreground) !important;
+  font-family: var(--font-inter), sans-serif;
+  line-height: 1.6;
+}
+
+html {
+  background: var(--background) !important;
+  color: var(--foreground) !important;
+  color-scheme: light !important;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5 {
+  font-family: var(--font-playfair), serif;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+/* ── Admin ────────────────────────────────────────── */
+.admin-shell {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.admin-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+}
+
+.admin-soft-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.admin-btn-primary {
+  background: var(--primary);
+  color: #fff;
+  border-radius: 999px;
+  transition: all 200ms ease-out;
+}
+
+.admin-btn-primary:hover {
+  background: color-mix(in srgb, var(--primary) 85%, white);
+}
+
+.admin-btn-secondary {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  border-radius: 999px;
+  transition: all 200ms ease-out;
+}
+
+.admin-btn-secondary:hover {
+  background: var(--muted);
+}
+
+.admin-input {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.admin-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(29, 67, 57, 0.12);
+}
+
+.admin-table th {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.admin-table td {
+  color: var(--foreground);
+}
+
+/* ── Chat ────────────────────────────────────────── */
+.chat-container {
+  max-width: 42rem;
+  margin: 0 auto;
+}
+
+.chat-message-assistant {
+  background: var(--beige);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem 1.25rem 1.25rem 0.25rem;
+  max-width: 80%;
+  align-self: flex-start;
+}
+
+.chat-message-user {
+  background: var(--primary);
+  color: var(--cream);
+  border-radius: 1.25rem 1.25rem 0.25rem 1.25rem;
+  max-width: 80%;
+  align-self: flex-end;
+}
+
+.chat-option-btn {
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  text-align: left;
+  transition: all 150ms ease-out;
+  cursor: pointer;
+}
+
+.chat-option-btn:hover {
+  border-color: var(--sage);
+  background: var(--secondary);
+}
+
+.chat-option-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.chat-input {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--cream);
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  width: 100%;
+  outline: none;
+  transition: border-color 150ms ease-out;
+}
+
+.chat-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(29, 67, 57, 0.12);
+}
+
+.chat-btn-primary {
+  background: var(--primary);
+  color: var(--cream);
+  border-radius: 999px;
+  padding: 0.75rem 1.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: background 200ms ease-out;
+  cursor: pointer;
+  border: none;
+}
+
+.chat-btn-primary:hover {
+  background: color-mix(in srgb, var(--primary) 85%, white);
+}
+
+.chat-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.chat-card {
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+}
+
+.chat-progress-bar {
+  height: 0.375rem;
+  background: var(--secondary);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.chat-progress-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+  transition: width 400ms ease-out;
+}
+
+@keyframes chat-pulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+.chat-typing-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--sage);
+  border-radius: 999px;
+  animation: chat-pulse 1.2s ease-in-out infinite;
+}
+
+.chat-typing-dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.chat-typing-dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+.chat-score-bar {
+  height: 0.5rem;
+  background: var(--secondary);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.chat-score-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 600ms ease-out;
+}
+
+.result-card {
+  background: linear-gradient(135deg, var(--cream) 0%, var(--beige) 100%);
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+}

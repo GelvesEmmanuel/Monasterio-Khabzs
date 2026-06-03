@@ -1,0 +1,68 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+.agents/
+.next/
+node_modules/
+.env
+*.tsbuildinfo
+
+# production
+/build
+
+# prisma
+/prisma/dev.db
+/prisma/dev.db-journal
+
+# logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# uploads temporales
+/uploads
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# OS
+.DS_Store
+Thumbs.db
+
+# certificados
+*.pem
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# swagger generado (opcional)
+# docs/swagger-generated.json

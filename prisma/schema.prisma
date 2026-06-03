@@ -1,0 +1,139 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id        String   @id @default(cuid()) // Recomendado cuid() para facilitar migración
+  email     String   @unique
+  password  String // Aquí guardaremos el hash de bcrypt
+  name      String?
+  role      Role     @default(ADMIN)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum Role {
+  ADMIN
+  USER // Por si en el futuro alguien más ayuda a subir planes
+}
+
+model Category {
+  id             Int              @id @default(autoincrement())
+  name           String
+  description    String           @db.Text
+  answerOptions  AnswerOption[]
+  spiritualPlans SpiritualPlan[]
+  Recommendation Recommendation[]
+
+  @@map("categories")
+}
+
+model Question {
+  id      Int            @id @default(autoincrement())
+  text    String         @db.Text
+  order   Int
+  options AnswerOption[]
+
+  @@map("questions")
+}
+
+model AnswerOption {
+  id           Int            @id @default(autoincrement())
+  questionId   Int            @map("question_id")
+  categoryId   Int            @map("category_id")
+  text         String
+  weight       Float
+  question     Question       @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  category     Category       @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  UserResponse UserResponse[]
+
+  @@index([questionId])
+  @@index([categoryId])
+  @@map("options")
+}
+
+model SpiritualPlan {
+  id         Int @id @default(autoincrement())
+  categoryId Int @map("category_id")
+
+  title       String
+  description String? @db.Text
+
+  pdfUrl     String  @map("pdf_url")
+  coverImage String? @map("cover_image")
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  Recommendation Recommendation[]
+
+  @@index([categoryId])
+  @@map("spiritual_plans")
+}
+
+enum SessionStatus {
+  STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+model Session {
+  id String @id @default(uuid())
+
+  userName String @map("user_name")
+
+  status SessionStatus
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  responses      UserResponse[]
+  recommendation Recommendation?
+
+  @@map("sessions")
+}
+
+model UserResponse {
+  id Int @id @default(autoincrement())
+
+  sessionId String @map("session_id")
+  optionId  Int    @map("option_id")
+
+  session Session      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  option  AnswerOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([sessionId])
+  @@index([optionId])
+  @@map("user_responses")
+}
+
+model Recommendation {
+  id String @id @default(uuid())
+
+  code      String @unique @map("code")
+  sessionId String @unique @map("session_id")
+
+  categoryId Int @map("category_id")
+
+  spiritualPlanId Int @map("spiritual_plan_id")
+
+  scoresJson Json @map("scores_json")
+
+  aiFeedback String @map("ai_feedback") @db.Text
+
+  session       Session       @relation(fields: [sessionId], references: [id])
+  category      Category      @relation(fields: [categoryId], references: [id])
+  spiritualPlan SpiritualPlan @relation(fields: [spiritualPlanId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("recommendations")
+}

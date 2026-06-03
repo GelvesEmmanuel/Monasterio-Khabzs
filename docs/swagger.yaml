@@ -1,0 +1,1403 @@
+openapi: "3.0.3"
+info:
+  title: Monasterio KAHBSZ - API
+  description: |
+    API RESTful del sistema de recomendación espiritual Monasterio KAHBSZ.
+    Permite gestionar el cuestionario espiritual (categorías, preguntas, opciones),
+    los planes espirituales recomendados, y ejecutar el flujo completo del chat
+    para generar recomendaciones personalizadas con feedback de IA.
+
+    ## Autenticación
+    Los endpoints del panel administrador no validan autenticación a nivel de ruta.
+    La cookie `admin_token` se utiliza desde el frontend admin para proteger las vistas.
+    Los endpoints públicos del chat no requieren autenticación.
+  version: 1.0.0
+  contact:
+    name: Monasterio KAHBSZ
+
+servers:
+  - url: http://localhost:3000
+    description: Desarrollo local
+
+tags:
+  - name: Chat
+    description: Endpoints públicos para el flujo del cuestionario espiritual
+  - name: Autenticación
+    description: Inicio y cierre de sesión para administradores
+  - name: Categorías
+    description: CRUD de categorías espirituales (admin)
+  - name: Preguntas
+    description: CRUD de preguntas del cuestionario (admin)
+  - name: Opciones
+    description: CRUD de opciones de respuesta (admin)
+  - name: Planes
+    description: CRUD de planes espirituales recomendados (admin)
+
+paths:
+  # ==========================================================================
+  # CHAT
+  # ==========================================================================
+  /api/chat/start:
+    post:
+      tags: [Chat]
+      summary: Iniciar sesión
+      description: Crea una nueva sesión de cuestionario para un usuario.
+      operationId: startSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionStartPayload"
+            example:
+              userName: "María"
+      responses:
+        "201":
+          description: Sesión creada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionCreated"
+              example:
+                sessionId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                userName: "María"
+                status: "STARTED"
+        "400":
+          description: Error de validación
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/chat/preguntas:
+    get:
+      tags: [Chat]
+      summary: Obtener preguntas
+      description: |
+        Devuelve todas las preguntas del cuestionario ordenadas por
+        su campo `order` ascendente, incluyendo sus opciones de respuesta
+        con categoría y peso.
+      operationId: getQuestions
+      responses:
+        "200":
+          description: Lista de preguntas con opciones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuestionWithOptions"
+
+  /api/chat/response:
+    post:
+      tags: [Chat]
+      summary: Enviar respuesta
+      description: |
+        Guarda la respuesta de un usuario a una pregunta del cuestionario.
+        Valida que la sesión exista, que no esté completada y que la pregunta
+        no haya sido respondida antes. Si es la primera respuesta, la sesión
+        pasa de STARTED a IN_PROGRESS.
+      operationId: submitResponse
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResponsePayload"
+            example:
+              sessionId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+              optionId: 1
+      responses:
+        "200":
+          description: Respuesta guardada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResponseCreated"
+              example:
+                ok: true
+                responseId: 42
+                questionId: 3
+        "400":
+          description: Error de validación — sessionId u optionId inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Sesión u opción no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflicto — la sesión ya fue completada o la pregunta ya fue respondida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/chat/finish:
+    post:
+      tags: [Chat]
+      summary: Finalizar cuestionario
+      description: |
+        Procesa todas las respuestas de la sesión, calcula las puntuaciones
+        por categoría, resuelve empates, selecciona el plan espiritual
+        correspondiente, genera un código único y produce retroalimentación
+        con IA. Actualiza la sesión a estado COMPLETED.
+      operationId: finishSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FinishPayload"
+            example:
+              sessionId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+      responses:
+        "200":
+          description: Recomendación generada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecommendationResult"
+              example:
+                ok: true
+                recommendationId: "rec-abc123-def456"
+                code: "REC-A3B2C9"
+                category:
+                  id: 2
+                  name: "Oración"
+                plan:
+                  id: 5
+                  title: "Plan de Oración Contemplativa"
+                  description: "Un plan de 21 días para profundizar en la oración"
+                  pdfUrl: "https://.../plan-oracion.pdf"
+                scores:
+                  "Meditación": 12
+                  "Oración": 10
+                  "Lectura Espiritual": 7
+                  "Ayuno": 4
+                aiFeedback: "María, tu perfil muestra una fuerte inclinación hacia la meditación..."
+        "400":
+          description: Error — la sesión no tiene respuestas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Sesión no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/chat/opciones:
+    get:
+      tags: [Chat]
+      summary: Obtener opciones
+      description: |
+        Devuelve opciones de respuesta con filtros opcionales por
+        pregunta y/o categoría.
+      operationId: getChatOptions
+      parameters:
+        - name: questionId
+          in: query
+          description: Filtrar por ID de pregunta
+          required: false
+          schema:
+            type: integer
+        - name: categoryId
+          in: query
+          description: Filtrar por ID de categoría
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Lista de opciones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Option"
+        "400":
+          description: Error de validación en parámetros
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags: [Chat]
+      summary: Crear opción
+      description: |
+        Crea una nueva opción de respuesta vinculada a una pregunta y categoría.
+        Funcionalmente idéntico al endpoint admin.
+      operationId: createChatOption
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OptionPayload"
+            example:
+              text: "Todos los días"
+              questionId: 1
+              categoryId: 2
+              weight: 3.0
+      responses:
+        "201":
+          description: Opción creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Option"
+        "400":
+          description: Error de validación
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Pregunta o categoría no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ==========================================================================
+  # AUTENTICACIÓN
+  # ==========================================================================
+  /api/auth/admin/login:
+    post:
+      tags: [Autenticación]
+      summary: Iniciar sesión administrador
+      description: |
+        Autentica un administrador con email y password.
+        En caso de éxito establece una cookie HTTP-only firmada con JWT
+        con duración de 12 horas.
+      operationId: adminLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLoginPayload"
+            example:
+              email: "admin@monasterio.com"
+              password: "miPassword123"
+      responses:
+        "200":
+          description: |
+            Autenticación exitosa. Se establece la cookie `admin_token`
+            con el JWT firmado.
+          headers:
+            Set-Cookie:
+              description: Cookie HTTP-only con JWT (admin_token)
+              schema:
+                type: string
+                example: "admin_token=eyJhbGci...; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=43200"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminLoginResponse"
+        "400":
+          description: Error de validación — email y password son obligatorios
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Credenciales inválidas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/auth/admin/logout:
+    post:
+      tags: [Autenticación]
+      summary: Cerrar sesión administrador
+      description: |
+        Elimina la cookie `admin_token` estableciendo su Max-Age a 0.
+      operationId: adminLogout
+      responses:
+        "200":
+          description: Sesión cerrada — cookie eliminada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminLoginResponse"
+
+  /api/admin/auth:
+    get:
+      tags: [Autenticación]
+      summary: Ruta no utilizada
+      description: |
+        Endpoint legacy que siempre devuelve 404.
+        No tiene funcionalidad real.
+      operationId: adminAuthStub
+      responses:
+        "404":
+          description: Ruta no implementada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ==========================================================================
+  # CATEGORÍAS (Admin CRUD)
+  # ==========================================================================
+  /api/admin/categorias:
+    get:
+      tags: [Categorías]
+      summary: Listar categorías
+      description: Obtiene todas las categorías espirituales ordenadas por ID descendente.
+      operationId: getCategorias
+      responses:
+        "200":
+          description: Lista de categorías
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+    post:
+      tags: [Categorías]
+      summary: Crear categoría
+      description: Crea una nueva categoría espiritual.
+      operationId: createCategoria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryPayload"
+            example:
+              name: "Meditación"
+              description: "Prácticas de meditación y contemplación"
+      responses:
+        "201":
+          description: Categoría creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          description: Error de validación — name y description son obligatorios
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/admin/categorias/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID numérico de la categoría
+        schema:
+          type: integer
+    get:
+      tags: [Categorías]
+      summary: Obtener categoría por ID
+      operationId: getCategoriaById
+      responses:
+        "200":
+          description: Categoría encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Categoría no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      tags: [Categorías]
+      summary: Actualizar categoría
+      operationId: updateCategoria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryPayload"
+            example:
+              name: "Meditación Guiada"
+              description: "Prácticas de meditación guiada y contemplación"
+      responses:
+        "200":
+          description: Categoría actualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          description: Error de validación
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Categoría no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      tags: [Categorías]
+      summary: Eliminar categoría
+      operationId: deleteCategoria
+      responses:
+        "200":
+          description: Categoría eliminada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Categoría no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ==========================================================================
+  # PREGUNTAS (Admin CRUD)
+  # ==========================================================================
+  /api/admin/preguntas:
+    get:
+      tags: [Preguntas]
+      summary: Listar preguntas
+      description: |
+        Obtiene todas las preguntas del cuestionario ordenadas por
+        `order` ascendente (y luego por ID descendente), incluyendo
+        sus opciones de respuesta con categoría y peso.
+      operationId: getPreguntas
+      responses:
+        "200":
+          description: Lista de preguntas con opciones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuestionWithOptions"
+    post:
+      tags: [Preguntas]
+      summary: Crear pregunta
+      description: Crea una nueva pregunta en el cuestionario.
+      operationId: createPregunta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuestionPayload"
+            example:
+              text: "¿Con qué frecuencia meditas?"
+              order: 1
+      responses:
+        "201":
+          description: Pregunta creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Question"
+        "400":
+          description: Error de validación — text y order son obligatorios
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/admin/preguntas/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID numérico de la pregunta
+        schema:
+          type: integer
+    get:
+      tags: [Preguntas]
+      summary: Obtener pregunta por ID
+      description: Devuelve una pregunta con todas sus opciones asociadas.
+      operationId: getPreguntaById
+      responses:
+        "200":
+          description: Pregunta encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuestionWithOptions"
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Pregunta no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      tags: [Preguntas]
+      summary: Actualizar pregunta
+      operationId: updatePregunta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuestionPayload"
+            example:
+              text: "¿Con qué frecuencia practicas meditación?"
+              order: 1
+      responses:
+        "200":
+          description: Pregunta actualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Question"
+        "400":
+          description: Error de validación
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Pregunta no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      tags: [Preguntas]
+      summary: Eliminar pregunta
+      description: |
+        Elimina una pregunta y todas sus opciones asociadas
+        (borrado en cascada).
+      operationId: deletePregunta
+      responses:
+        "200":
+          description: Pregunta eliminada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Pregunta no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ==========================================================================
+  # OPCIONES (Admin CRUD)
+  # ==========================================================================
+  /api/admin/opciones:
+    get:
+      tags: [Opciones]
+      summary: Listar opciones
+      description: |
+        Obtiene opciones de respuesta con filtros opcionales por
+        pregunta y/o categoría.
+      operationId: getAdminOptions
+      parameters:
+        - name: questionId
+          in: query
+          description: Filtrar por ID de pregunta
+          required: false
+          schema:
+            type: integer
+        - name: categoryId
+          in: query
+          description: Filtrar por ID de categoría
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Lista de opciones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Option"
+        "400":
+          description: Error de validación en parámetros
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags: [Opciones]
+      summary: Crear opción
+      description: |
+        Crea una nueva opción de respuesta vinculada a una pregunta y categoría.
+        Valida que la pregunta y la categoría existan.
+      operationId: createAdminOption
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OptionPayload"
+            example:
+              text: "Una vez al día"
+              questionId: 1
+              categoryId: 2
+              weight: 3.0
+      responses:
+        "201":
+          description: Opción creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Option"
+        "400":
+          description: Error de validación
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Pregunta o categoría no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/admin/opciones/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID numérico de la opción
+        schema:
+          type: integer
+    get:
+      tags: [Opciones]
+      summary: Obtener opción por ID
+      operationId: getOptionById
+      responses:
+        "200":
+          description: Opción encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Option"
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Opción no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      tags: [Opciones]
+      summary: Actualizar opción
+      description: |
+        Actualiza el texto, pregunta asociada, categoría y/o peso de una opción.
+        Valida que la pregunta y categoría existan.
+      operationId: updateOption
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OptionPayload"
+            example:
+              text: "Dos veces al día"
+              questionId: 1
+              categoryId: 2
+              weight: 5.0
+      responses:
+        "200":
+          description: Opción actualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Option"
+        "400":
+          description: Error de validación
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Opción, pregunta o categoría no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      tags: [Opciones]
+      summary: Eliminar opción
+      operationId: deleteOption
+      responses:
+        "200":
+          description: Opción eliminada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Opción no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ==========================================================================
+  # PLANES ESPIRITUALES (Admin CRUD)
+  # ==========================================================================
+  /api/admin/planes:
+    get:
+      tags: [Planes]
+      summary: Listar planes
+      description: |
+        Obtiene planes espirituales ordenados por fecha de creación descendente,
+        con filtro opcional por categoría.
+      operationId: getPlanes
+      parameters:
+        - name: categoryId
+          in: query
+          description: Filtrar por ID de categoría
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Lista de planes espirituales
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SpiritualPlan"
+        "400":
+          description: Error de validación en parámetros
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags: [Planes]
+      summary: Crear plan
+      description: |
+        Crea un nuevo plan espiritual asociado a una categoría.
+        Valida que la categoría exista.
+      operationId: createPlan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpiritualPlanPayload"
+            example:
+              title: "Plan de Meditación Guiada"
+              description: "Un plan de 21 días para desarrollar una práctica diaria de meditación"
+              categoryId: 1
+              pdfUrl: "https://storage.ejemplo.com/planes/meditacion-guiada.pdf"
+              coverImage: "https://storage.ejemplo.com/portadas/meditacion.jpg"
+      responses:
+        "201":
+          description: Plan creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpiritualPlan"
+        "400":
+          description: Error de validación
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Categoría no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/admin/planes/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID numérico del plan espiritual
+        schema:
+          type: integer
+    get:
+      tags: [Planes]
+      summary: Obtener plan por ID
+      operationId: getPlanById
+      responses:
+        "200":
+          description: Plan encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpiritualPlan"
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Plan no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      tags: [Planes]
+      summary: Actualizar plan
+      description: |
+        Actualiza los datos de un plan espiritual.
+        Valida que el plan exista y que la categoría exista.
+      operationId: updatePlan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpiritualPlanPayload"
+            example:
+              title: "Plan de Meditación Avanzada"
+              description: "Plan extendido para profundizar en la meditación"
+              categoryId: 1
+              pdfUrl: "https://storage.ejemplo.com/planes/meditacion-avanzada.pdf"
+              coverImage: "https://storage.ejemplo.com/portadas/meditacion-avanzada.jpg"
+      responses:
+        "200":
+          description: Plan actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpiritualPlan"
+        "400":
+          description: Error de validación
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Plan o categoría no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      tags: [Planes]
+      summary: Eliminar plan
+      operationId: deletePlan
+      responses:
+        "200":
+          description: Plan eliminado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkMessageResponse"
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Plan no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    # ──────────────────────────────────────────────
+    # COMUNES
+    # ──────────────────────────────────────────────
+    ErrorResponse:
+      description: Respuesta estándar para errores de validación, no encontrado, conflicto, etc.
+      type: object
+      properties:
+        error:
+          type: string
+          description: Mensaje descriptivo del error
+      required:
+        - error
+
+    OkResponse:
+      description: Respuesta genérica de operación exitosa (sin datos adicionales)
+      type: object
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+      required:
+        - ok
+
+    OkMessageResponse:
+      description: Respuesta de operación exitosa con mensaje adicional
+      type: object
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+          description: Mensaje informativo
+      required:
+        - ok
+        - message
+
+    MessageResponse:
+      description: Respuesta que solo contiene un mensaje de texto
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    # ──────────────────────────────────────────────
+    # CATEGORÍAS
+    # ──────────────────────────────────────────────
+    Category:
+      description: Categoría espiritual completa
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID autoincremental
+        name:
+          type: string
+          description: Nombre de la categoría
+        description:
+          type: string
+          description: Descripción detallada de la categoría
+      required:
+        - id
+        - name
+        - description
+
+    CategorySummary:
+      description: Resumen ligero de una categoría (id + name)
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+        - id
+        - name
+
+    CategoryPayload:
+      description: Datos para crear o actualizar una categoría
+      type: object
+      properties:
+        name:
+          type: string
+          description: Nombre de la categoría
+        description:
+          type: string
+          description: Descripción detallada
+      required:
+        - name
+        - description
+
+    # ──────────────────────────────────────────────
+    # PREGUNTAS
+    # ──────────────────────────────────────────────
+    Question:
+      description: Pregunta del cuestionario (sin opciones)
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID autoincremental
+        text:
+          type: string
+          description: Enunciado de la pregunta
+        order:
+          type: integer
+          description: Orden de presentación en el cuestionario
+      required:
+        - id
+        - text
+        - order
+
+    QuestionSummary:
+      description: Resumen ligero de una pregunta (id + text)
+      type: object
+      properties:
+        id:
+          type: integer
+        text:
+          type: string
+      required:
+        - id
+        - text
+
+    QuestionPayload:
+      description: Datos para crear o actualizar una pregunta
+      type: object
+      properties:
+        text:
+          type: string
+          description: Enunciado de la pregunta
+        order:
+          type: integer
+          description: Orden de presentación (debe ser > 0)
+      required:
+        - text
+        - order
+
+    QuestionWithOptions:
+      description: Pregunta del cuestionario con todas sus opciones de respuesta
+      allOf:
+        - $ref: "#/components/schemas/Question"
+        - type: object
+          properties:
+            options:
+              type: array
+              description: Opciones de respuesta asociadas
+              items:
+                $ref: "#/components/schemas/Option"
+
+    # ──────────────────────────────────────────────
+    # OPCIONES
+    # ──────────────────────────────────────────────
+    Option:
+      description: Opción de respuesta con relaciones a pregunta y categoría
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID autoincremental
+        questionId:
+          type: integer
+          description: ID de la pregunta a la que pertenece
+        categoryId:
+          type: integer
+          description: ID de la categoría que esta opción pondera
+        text:
+          type: string
+          description: Texto de la opción
+        weight:
+          type: number
+          format: float
+          description: Peso numérico para el cálculo de puntuación
+        question:
+          $ref: "#/components/schemas/QuestionSummary"
+        category:
+          $ref: "#/components/schemas/CategorySummary"
+      required:
+        - id
+        - questionId
+        - categoryId
+        - text
+        - weight
+        - question
+        - category
+
+    OptionPayload:
+      description: Datos para crear o actualizar una opción de respuesta
+      type: object
+      properties:
+        text:
+          type: string
+          description: Texto de la opción
+        questionId:
+          type: integer
+          description: ID de la pregunta asociada
+        categoryId:
+          type: integer
+          description: ID de la categoría que pondera
+        weight:
+          type: number
+          format: float
+          description: Peso numérico para el score
+      required:
+        - text
+        - questionId
+        - categoryId
+        - weight
+
+    # ──────────────────────────────────────────────
+    # SESIÓN / CHAT
+    # ──────────────────────────────────────────────
+    SessionStartPayload:
+      description: Datos para iniciar una nueva sesión de cuestionario
+      type: object
+      properties:
+        userName:
+          type: string
+          description: Nombre del usuario que inicia el cuestionario
+      required:
+        - userName
+
+    SessionCreated:
+      description: Respuesta después de crear una sesión exitosamente
+      type: object
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+          description: Identificador único de la sesión
+        userName:
+          type: string
+          description: Nombre del usuario
+        status:
+          type: string
+          enum: [STARTED]
+          description: Estado inicial de la sesión
+      required:
+        - sessionId
+        - userName
+        - status
+
+    ResponsePayload:
+      description: Datos para enviar la respuesta de un usuario a una pregunta
+      type: object
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+          description: ID de la sesión activa
+        optionId:
+          type: integer
+          description: ID de la opción seleccionada
+      required:
+        - sessionId
+        - optionId
+
+    ResponseCreated:
+      description: Respuesta después de guardar una respuesta exitosamente
+      type: object
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        responseId:
+          type: integer
+          description: ID del registro UserResponse creado
+        questionId:
+          type: integer
+          description: ID de la pregunta respondida
+      required:
+        - ok
+        - responseId
+        - questionId
+
+    FinishPayload:
+      description: Datos para finalizar el cuestionario y generar la recomendación
+      type: object
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+          description: ID de la sesión a finalizar
+      required:
+        - sessionId
+
+    PlanSummary:
+      description: Resumen del plan espiritual recomendado (sin categoría anidada)
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+          description: Título del plan
+        description:
+          type: string
+          nullable: true
+          description: Descripción del plan
+        pdfUrl:
+          type: string
+          description: URL del documento PDF del plan
+      required:
+        - id
+        - title
+        - pdfUrl
+
+    RecommendationResult:
+      description: Resultado completo de la recomendación generada
+      type: object
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        recommendationId:
+          type: string
+          format: uuid
+          description: ID único de la recomendación
+        code:
+          type: string
+          description: Código único legible (formato REC-XXXXXX)
+          example: "REC-A3B2C9"
+        category:
+          $ref: "#/components/schemas/CategorySummary"
+        plan:
+          $ref: "#/components/schemas/PlanSummary"
+        scores:
+          type: object
+          description: Mapa de nombre de categoría a puntuación numérica
+          additionalProperties:
+            type: number
+          example:
+            Meditación: 12
+            Oración: 10
+        aiFeedback:
+          type: string
+          description: Retroalimentación personalizada generada por IA
+      required:
+        - ok
+        - recommendationId
+        - code
+        - category
+        - plan
+        - scores
+        - aiFeedback
+
+    # ──────────────────────────────────────────────
+    # AUTENTICACIÓN
+    # ──────────────────────────────────────────────
+    AdminLoginPayload:
+      description: Credenciales para iniciar sesión como administrador
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          description: Correo electrónico del administrador
+        password:
+          type: string
+          description: Contraseña del administrador
+      required:
+        - email
+        - password
+
+    AdminLoginResponse:
+      description: Respuesta de inicio de sesión exitoso (cookie JWT se establece aparte)
+      type: object
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+      required:
+        - ok
+
+    # ──────────────────────────────────────────────
+    # PLANES ESPIRITUALES
+    # ──────────────────────────────────────────────
+    SpiritualPlan:
+      description: Plan espiritual completo con categoría asociada
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID autoincremental
+        categoryId:
+          type: integer
+          description: ID de la categoría a la que pertenece
+        title:
+          type: string
+          description: Título del plan
+        description:
+          type: string
+          nullable: true
+          description: Descripción detallada del plan
+        pdfUrl:
+          type: string
+          description: URL del documento PDF
+        coverImage:
+          type: string
+          nullable: true
+          description: URL de la imagen de portada (opcional)
+        createdAt:
+          type: string
+          format: date-time
+          description: Fecha de creación
+        updatedAt:
+          type: string
+          format: date-time
+          description: Fecha de última actualización
+        category:
+          $ref: "#/components/schemas/CategorySummary"
+      required:
+        - id
+        - categoryId
+        - title
+        - pdfUrl
+        - createdAt
+        - updatedAt
+        - category
+
+    SpiritualPlanPayload:
+      description: Datos para crear o actualizar un plan espiritual
+      type: object
+      properties:
+        title:
+          type: string
+          description: Título del plan
+        description:
+          type: string
+          description: Descripción detallada (opcional)
+        categoryId:
+          type: integer
+          description: ID de la categoría asociada
+        pdfUrl:
+          type: string
+          description: URL del documento PDF
+        coverImage:
+          type: string
+          description: URL de imagen de portada (opcional)
+      required:
+        - title
+        - categoryId
+        - pdfUrl

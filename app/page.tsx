@@ -1,0 +1,139 @@
+import Link from "next/link";
+import Navbar from "@/components/navbar/navbar";
+import {
+  MessageCircle,
+  Leaf,
+  Star,
+  ArrowRight,
+} from "lucide-react";
+
+export default function Home() {
+  return (
+
+    <> 
+    <Navbar />
+    <main
+      className="flex min-h-screen items-center justify-center px-6 py-12"
+      style={{ background: "var(--background)" }}
+    >
+        <div className="absolute right-8 top-8">
+    
+  </div>
+
+      <section
+        className="w-full max-w-3xl rounded-[32px] border p-11 text-center shadow-sm"
+        style={{
+          background: "var(--surface)",
+          borderColor: "var(--border)",
+        }}
+      >
+        {/* Icono principal */}
+        <div className="mb-8 flex justify-center">
+          <div className="relative">
+            <div
+              className="absolute inset-0 scale-125 rounded-full border border-dashed opacity-30"
+              style={{ borderColor: "#C9A227" }}
+            />
+
+            <div
+              className="relative flex h-20 w-20 items-center justify-center rounded-3xl"
+              style={{
+                background:
+                  "linear-gradient(135deg, var(--primary-dark), var(--primary))",
+              }}
+            >
+              <MessageCircle className="h-9 w-9 text-white" />
+            </div>
+          </div>
+        </div>
+
+        {/* Subtítulo */}
+        <p
+          className="mb-6 text-xs font-medium uppercase tracking-[0.25em]"
+          style={{ color: "#C9A227" }}
+        >
+          Acompañamiento espiritual
+        </p>
+
+        {/* Título */}
+        <h1
+          className="mx-auto max-w-2xl text-5xl leading-tight"
+          style={{
+            fontFamily: "var(--font-serif)",
+            color: "var(--primary-dark)",
+          }}
+        >
+          Un espacio de
+          <br />
+          escucha y reflexión
+        </h1>
+
+        {/* Descripción */}
+        <p
+          className="mx-auto mt-8 max-w-xl text-lg leading-relaxed"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          Aquí encontrarás un acompañante espiritual disponible para
+          escucharte, reflexionar contigo y ofrecerte orientación desde la
+          tradición contemplativa del Monasterio Khabsz.
+        </p>
+
+        {/* Botones */}
+        <div className="mt-10 flex flex-wrap justify-center gap-4">
+          <Link
+            href="/chat"
+            className="admin-btn-primary flex items-center gap-2 px-6 py-3"
+          >
+            Iniciar conversación
+            <ArrowRight size={18} />
+          </Link>
+
+          
+        </div>
+
+        {/* Características */}
+        <div className="mt-12 flex justify-center gap-10">
+          <div className="flex flex-col items-center">
+            <div className="mb-2 rounded-full bg-muted p-3">
+              <Leaf size={18} />
+            </div>
+
+            <span
+              className="text-sm"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Confidencial
+            </span>
+          </div>
+
+          <div className="flex flex-col items-center">
+            <div className="mb-2 rounded-full bg-muted p-3">
+              <Star size={18} />
+            </div>
+
+            <span
+              className="text-sm"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Espiritual
+            </span>
+          </div>
+
+          <div className="flex flex-col items-center">
+            <div className="mb-2 rounded-full bg-muted p-3">
+              <MessageCircle size={18} />
+            </div>
+
+            <span
+              className="text-sm"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Cercano
+            </span>
+          </div>
+        </div>
+      </section>
+    </main>
+     </>
+  );
+}
