@@ -1,19 +1,24 @@
 "use client";
 
-import { useMemo, useRef, useState, useEffect } from "react";
+import { useMemo, useState, useEffect } from "react";
+import { AnimatePresence, motion, type Variants } from "framer-motion";
 import { Leaf, MessageSquareMore, Send } from "lucide-react";
+import type { CategoryCalculatedScore } from "@/features/recommendation/score-calculator";
+import type { DecisionResult } from "@/features/recommendation/tiebreaker";
 
 type ChatOption = {
   id: number;
   text: string;
-  weight: number;
-  category: { id: number; name: string };
+  ordinalValue: number;
 };
 
 type ChatQuestion = {
   id: number;
   text: string;
   order: number;
+  categoryId: number;
+  weight: number;
+  category: { id: number; name: string };
   options: ChatOption[];
 };
 
@@ -21,7 +26,9 @@ type FinishResult = {
   code: string;
   category: { id: number; name: string };
   plan: { id: number; title: string; description: string | null; pdfUrl: string };
-  scores: Record<string, number>;
+  secondaryPlan: { id: number; title: string; description: string | null; pdfUrl: string; categoryId: number } | null;
+  decisionDetails: DecisionResult;
+  scores: CategoryCalculatedScore[];
   aiFeedback?: string;
 };
 
@@ -29,6 +36,33 @@ type Message = {
   id: string;
   role: "assistant" | "user";
   text: string;
+  isTyping?: boolean;
+};
+
+const messageVariants: Variants = {
+  hidden: { opacity: 0, y: 16 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.3, ease: "easeOut" } },
+  exit: { opacity: 0, y: -12, transition: { duration: 0.15, ease: "easeIn" } },
+};
+
+const iconVariants: Variants = {
+  hidden: { scale: 0.25, opacity: 0, filter: "blur(4px)" },
+  visible: {
+    scale: 1,
+    opacity: 1,
+    filter: "blur(0px)",
+    transition: { type: "spring", duration: 0.3, bounce: 0 },
+  },
+};
+
+const optionVariants: Variants = {
+  hidden: { opacity: 0, y: 12 },
+  visible: { opacity: 1, y: 0 },
+};
+
+const resultSectionVariants: Variants = {
+  hidden: { opacity: 0, y: 12, filter: "blur(4px)" },
+  visible: { opacity: 1, y: 0, filter: "blur(0px)" },
 };
 
 function getScoreColor(index: number): string {
@@ -36,19 +70,71 @@ function getScoreColor(index: number): string {
   return colors[index % colors.length];
 }
 
+function TypewriterText({ text, speed = 25, onComplete }: {
+  text: string;
+  speed?: number;
+  onComplete?: () => void;
+}) {
+  const [displayed, setDisplayed] = useState("");
+  const [isTyping, setIsTyping] = useState(true);
+
+  useEffect(() => {
+    let index = 0;
+    setDisplayed("");
+    setIsTyping(true);
+
+    const interval = setInterval(() => {
+      index++;
+      if (index <= text.length) {
+        setDisplayed(text.slice(0, index));
+      }
+      if (index >= text.length) {
+        clearInterval(interval);
+        setIsTyping(false);
+        onComplete?.();
+      }
+    }, speed);
+
+    return () => clearInterval(interval);
+  }, [text, speed]);
+
+  return (
+    <span>
+      {displayed}
+      {isTyping && <span className="typewriter-cursor" />}
+    </span>
+  );
+}
+
 function TypingIndicator() {
   return (
-    <div className="flex items-center gap-1.5 px-5 py-4 rounded-2xl" style={{ background: "var(--beige)", border: "1px solid var(--border)" }}>
-      <div className="chat-typing-dot" />
-      <div className="chat-typing-dot" />
-      <div className="chat-typing-dot" />
-    </div>
+    <motion.div
+      initial="hidden"
+      animate="visible"
+      variants={messageVariants}
+      className="flex items-center gap-1.5 px-5 py-4 rounded-2xl"
+      style={{ background: "var(--beige)", border: "1px solid var(--border)" }}
+    >
+      {[0, 1, 2].map((i) => (
+        <motion.span
+          key={i}
+          className="w-2 h-2 rounded-full"
+          style={{ background: "var(--sage)" }}
+          animate={{ opacity: [0.3, 1, 0.3] }}
+          transition={{
+            duration: 1.2,
+            repeat: Infinity,
+            delay: i * 0.2,
+            ease: "easeInOut",
+          }}
+        />
+      ))}
+    </motion.div>
   );
 }
 
 export function ChatClient() {
   const [sessionId, setSessionId] = useState<string | null>(null);
-  
   const [inputMessage, setInputMessage] = useState("");
   const [questions, setQuestions] = useState<ChatQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -63,17 +149,26 @@ export function ChatClient() {
       text: "Hola, soy tu guía espiritual. Para comenzar, dime tu nombre.",
     },
   ]);
-
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, typing]);
+  const [lastScrolledMessageId, setLastScrolledMessageId] = useState<string | null>(null);
 
   const currentQuestion = useMemo(() => questions[currentIndex] ?? null, [questions, currentIndex]);
 
-  function pushAssistantMessage(text: string) {
-    setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", text }]);
+  useEffect(() => {
+    const lastMsg = messages[messages.length - 1];
+    if (lastMsg && lastMsg.role === "assistant" && lastMsg.id !== lastScrolledMessageId && !lastMsg.isTyping) {
+      const el = document.getElementById(`msg-${lastMsg.id}`);
+      if (el) {
+        el.scrollIntoView({ block: "start", behavior: "smooth" });
+        setLastScrolledMessageId(lastMsg.id);
+      }
+    }
+  }, [messages, lastScrolledMessageId]);
+
+  function pushAssistantMessage(text: string, isTyping = false) {
+    setMessages((prev) => [
+      ...prev,
+      { id: crypto.randomUUID(), role: "assistant", text, isTyping },
+    ]);
   }
 
   function pushUserMessage(text: string) {
@@ -182,7 +277,7 @@ export function ChatClient() {
 
       const finishData = (await finishResponse.json()) as FinishResult;
       setResult(finishData);
-      pushAssistantMessage(finishData.aiFeedback ?? "He analizado tus respuestas. Aquí tienes tu guía espiritual personalizada.");
+      pushAssistantMessage(finishData.aiFeedback ?? "He analizado tus respuestas. Aquí tienes tu guía espiritual personalizada.", true);
     } catch (selectError) {
       const message = selectError instanceof Error ? selectError.message : "No fue posible guardar la respuesta";
       setError(message);
@@ -202,94 +297,148 @@ export function ChatClient() {
   const answeredCount = Math.min(currentIndex, questions.length);
   const totalQuestions = questions.length;
   const hasProgress = sessionId && !result && totalQuestions > 0;
-  const scores = result
-    ? Object.entries(result.scores).sort(([, a], [, b]) => b - a)
-    : [];
-  const maxScore = scores.length > 0 ? Math.max(...scores.map(([, s]) => s)) : 1;
+  const scores = result?.scores ?? [];
 
   return (
-    <div className="flex max-w-xl mx-auto flex-col overflow-hidden rounded-3xl shadow-2xl" style={{ background: "var(--cream)" }}>
+    <div className="flex w-full mx-auto flex-col overflow-hidden rounded-3xl chat-card-shadow" style={{ background: "var(--cream)", border: "1px solid var(--border)" }}>
       {/* Header */}
-      <div className="px-5 py-4 flex items-center justify-between" style={{ background: "var(--primary)" }}>
+      <div className="px-6 py-5 flex items-center justify-between" style={{ background: "var(--primary)" }}>
         <div className="flex items-center gap-3">
-          <Leaf className="h-7 w-7 text-white" />
+          <div className="flex items-center justify-center h-9 w-9 rounded-full" style={{ background: "rgba(255,255,255,0.12)" }}>
+            <Leaf className="h-5 w-5 text-white" />
+          </div>
           <div>
             <p className="text-base font-semibold text-white">Guía Espiritual</p>
-            <p className="text-xs" style={{ color: "rgba(255,255,255,0.8)" }}>Monasterio Khabsz</p>
+            <p className="text-xs" style={{ color: "rgba(255,255,255,0.7)" }}>Monasterio Khabsz</p>
           </div>
-          <div className="flex items-center gap-1.5 ml-1">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ background: "var(--success)" }} />
-            <span className="text-xs" style={{ color: "rgba(255,255,255,0.9)" }}>Disponible ahora</span>
+          <div className="flex items-center gap-1.5 ml-2">
+            <motion.span
+              className="h-2.5 w-2.5 rounded-full"
+              style={{ background: "var(--success)" }}
+              animate={{ opacity: [0.5, 1, 0.5] }}
+              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+            />
+            <span className="text-xs" style={{ color: "rgba(255,255,255,0.85)" }}>Disponible ahora</span>
           </div>
         </div>
-        <MessageSquareMore className="h-6 w-6 text-white" />
+        <MessageSquareMore className="h-6 w-6" style={{ color: "rgba(255,255,255,0.6)" }} />
       </div>
 
       {/* Progress bar */}
-      {hasProgress ? (
-        <div className="px-5 pt-3 pb-1" style={{ background: "var(--cream)" }}>
-          <div className="flex items-center gap-3">
-            <div className="chat-progress-bar flex-1">
-              <div className="chat-progress-fill" style={{ width: `${(answeredCount / totalQuestions) * 100}%` }} />
+      <AnimatePresence>
+        {hasProgress ? (
+          <motion.div
+            key="progress"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="px-6 pt-4 pb-2 overflow-hidden"
+            style={{ background: "var(--cream)" }}
+          >
+            <div className="flex items-center gap-3">
+              <div className="chat-progress-bar flex-1">
+                <div className="chat-progress-fill" style={{ width: `${(answeredCount / totalQuestions) * 100}%` }} />
+              </div>
+              <span className="text-sm font-medium whitespace-nowrap" style={{ color: "var(--muted-foreground)" }}>
+                {answeredCount}/{totalQuestions}
+              </span>
             </div>
-            <span className="text-xs font-medium whitespace-nowrap" style={{ color: "var(--muted-foreground)" }}>
-              {answeredCount}/{totalQuestions}
-            </span>
-          </div>
-        </div>
-      ) : null}
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       {/* Chat messages */}
-      <div className="flex flex-col gap-4 overflow-y-auto px-5 py-6" style={{ minHeight: 0, maxHeight: "60vh", background: "var(--cream)" }}>
-        {messages.map((message) => (
-          <div
-            key={message.id}
-            className={`flex gap-3 ${message.role === "assistant" ? "justify-start" : "justify-end"}`}
-          >
-            {message.role === "assistant" ? (
-              <Leaf className="h-7 w-7 mt-0.5 shrink-0" style={{ color: "#2D6A4F" }} />
-            ) : null}
-            <div
-              className="px-5 py-4 rounded-2xl max-w-[80%]"
-              style={
-                message.role === "assistant"
-                  ? { background: "var(--beige)", border: "1px solid var(--border)" }
-                  : { background: "var(--primary)", color: "var(--cream)" }
-              }
+      <div
+        className="flex flex-col gap-5 overflow-y-auto px-6 py-7"
+        style={{ minHeight: 0, maxHeight: "65vh", background: "var(--cream)" }}
+      >
+        <AnimatePresence initial={false}>
+          {messages.map((message) => (
+            <motion.div
+              key={message.id}
+              id={`msg-${message.id}`}
+              layout
+              variants={messageVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className={`flex gap-3 ${message.role === "assistant" ? "justify-start" : "justify-end"}`}
             >
-              <p className="text-sm leading-relaxed" style={{ color: message.role === "user" ? "var(--cream)" : "var(--foreground)" }}>
-                {message.text}
-              </p>
-            </div>
-          </div>
-        ))}
+              {message.role === "assistant" ? (
+                <motion.div
+                  variants={iconVariants}
+                  initial="hidden"
+                  animate="visible"
+                  className="flex items-center justify-center h-8 w-8 mt-0.5 shrink-0 rounded-full"
+                  style={{ background: "var(--secondary)" }}
+                >
+                  <Leaf className="h-4 w-4" style={{ color: "var(--primary)" }} />
+                </motion.div>
+              ) : null}
+              <div
+                className="px-5 py-4 max-w-[85%] leading-relaxed"
+                style={{
+                  borderRadius: message.role === "assistant" ? "1.25rem 1.25rem 1.25rem 0.25rem" : "1.25rem 1.25rem 0.25rem 1.25rem",
+                  background: message.role === "assistant" ? "var(--beige)" : "var(--primary)",
+                  border: message.role === "assistant" ? "1px solid var(--border)" : "none",
+                  color: message.role === "user" ? "var(--cream)" : "var(--foreground)",
+                }}
+              >
+                <p className="text-sm leading-relaxed" style={{ textWrap: "pretty", color: "inherit" }}>
+                  {message.isTyping ? (
+                    <TypewriterText text={message.text} speed={25} />
+                  ) : (
+                    message.text
+                  )}
+                </p>
+              </div>
+            </motion.div>
+          ))}
+        </AnimatePresence>
 
         {typing ? (
           <div className="flex gap-3 justify-start">
-            <Leaf className="h-7 w-7 mt-0.5 shrink-0" style={{ color: "#2D6A4F" }} />
+            <div className="flex items-center justify-center h-8 w-8 mt-0.5 shrink-0 rounded-full" style={{ background: "var(--secondary)" }}>
+              <Leaf className="h-4 w-4" style={{ color: "var(--primary)" }} />
+            </div>
             <TypingIndicator />
           </div>
         ) : null}
 
         {/* Question options */}
         {currentQuestion && !result ? (
-          <div className="space-y-2 mt-2" style={{ marginLeft: "2.5rem" }}>
-            <p className="text-sm font-semibold" style={{ fontFamily: "var(--font-display)", color: "var(--primary)" }}>
+          <motion.div
+            key={currentQuestion.id}
+            initial="hidden"
+            animate="visible"
+            variants={{
+              visible: { transition: { staggerChildren: 0.08 } },
+            }}
+            className="space-y-2 mt-2"
+            style={{ marginLeft: "2.75rem" }}
+          >
+            <motion.p
+              variants={optionVariants}
+              className="text-base font-semibold"
+              style={{ fontFamily: "var(--font-display)", color: "var(--primary)" }}
+            >
               {currentQuestion.text}
-            </p>
-            <div className="grid gap-2">
+            </motion.p>
+            <div className="grid gap-2.5">
               {currentQuestion.options.map((option) => (
-                <button
+                <motion.button
                   key={option.id}
+                  variants={optionVariants}
                   type="button"
                   disabled={loading}
                   onClick={() => selectOption(option)}
-                  className="text-sm text-left px-4 py-3 rounded-xl transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-default"
+                  className="text-base text-left px-5 py-3.5 rounded-xl transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-default"
                   style={{
                     background: "var(--cream)",
                     border: "1px solid var(--border)",
                     color: "var(--foreground)",
                   }}
+                  whileTap={{ scale: 0.98 }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.borderColor = "var(--sage)";
                     e.currentTarget.style.background = "var(--secondary)";
@@ -300,27 +449,49 @@ export function ChatClient() {
                   }}
                 >
                   {option.text}
-                </button>
+                </motion.button>
               ))}
             </div>
-          </div>
+          </motion.div>
         ) : null}
 
         {/* Result card */}
         {result ? (
-          <div className="space-y-4 p-5 rounded-2xl" style={{ marginLeft: "2.5rem", background: "linear-gradient(135deg, var(--cream) 0%, var(--beige) 100%)", border: "1px solid var(--border)" }}>
-            <div className="text-center">
+          <motion.div
+            key="result-card"
+            initial="hidden"
+            animate="visible"
+            variants={{
+              visible: { transition: { staggerChildren: 0.1 } },
+            }}
+            className="space-y-5 p-6 rounded-2xl"
+            style={{
+              background: "linear-gradient(135deg, var(--cream) 0%, var(--beige) 100%)",
+              border: "1px solid var(--border)",
+            }}
+          >
+            <motion.div variants={resultSectionVariants} className="text-center">
               <p className="text-xs font-medium uppercase tracking-widest" style={{ color: "var(--muted-foreground)" }}>
                 Tu guía espiritual
               </p>
-              <h2 className="mt-1 text-2xl font-semibold" style={{ fontFamily: "var(--font-display)", color: "var(--foreground)" }}>
-                {result.category.name}
+              <h2
+                className="mt-2 text-2xl font-semibold"
+                style={{ fontFamily: "var(--font-display)", color: "var(--foreground)" }}
+              >
+                {result.decisionDetails.type === "REVISION_ACLARATORIA"
+                  ? "Revisión aclaratoria"
+                  : result.category.name}
               </h2>
-            </div>
+              <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
+                {result.decisionDetails.message}
+              </p>
+            </motion.div>
 
-            <div className="space-y-2">
+            <motion.div variants={resultSectionVariants} className="space-y-2">
               <h3 className="text-sm font-semibold" style={{ color: "var(--primary)" }}>
-                Plan recomendado: {result.plan.title}
+                {result.decisionDetails.type === "REVISION_ACLARATORIA"
+                  ? "Plan de referencia"
+                  : "Plan recomendado"}: {result.plan.title}
               </h3>
               {result.plan.description ? (
                 <p className="text-sm leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
@@ -331,16 +502,41 @@ export function ChatClient() {
                 href={result.plan.pdfUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block text-center px-5 py-2.5 text-sm font-medium rounded-full transition-all"
+                className="inline-block text-center px-6 py-2.5 text-sm font-medium rounded-full transition-all duration-150"
                 style={{ background: "var(--primary)", color: "var(--cream)" }}
                 onMouseEnter={(e) => { e.currentTarget.style.background = "color-mix(in srgb, var(--primary) 85%, white)"; }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = "var(--primary)"; }}
               >
                 Ver plan completo
               </a>
-            </div>
+              {result.secondaryPlan ? (
+                <div className="space-y-2 pt-3">
+                  <h3 className="text-sm font-semibold" style={{ color: "var(--primary)" }}>
+                    Plan complementario: {result.secondaryPlan.title}
+                  </h3>
+                  {result.secondaryPlan.description ? (
+                    <p className="text-sm leading-relaxed" style={{ color: "var(--muted-foreground)" }}>
+                      {result.secondaryPlan.description}
+                    </p>
+                  ) : null}
+                  <a
+                    href={result.secondaryPlan.pdfUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block text-center px-6 py-2.5 text-sm font-medium rounded-full transition-all duration-150"
+                    style={{ background: "var(--primary)", color: "var(--cream)" }}
+                  >
+                    Ver plan complementario
+                  </a>
+                </div>
+              ) : null}
+            </motion.div>
 
-            <div className="rounded-xl p-4 text-center" style={{ border: "1px solid var(--border)", background: "var(--beige)" }}>
+            <motion.div
+              variants={resultSectionVariants}
+              className="rounded-xl p-5 text-center"
+              style={{ border: "1px solid var(--border)", background: "var(--beige)" }}
+            >
               <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>
                 Código de consulta
               </p>
@@ -350,19 +546,19 @@ export function ChatClient() {
               <p className="mt-1 text-xs" style={{ color: "var(--muted-foreground)" }}>
                 Guarda este código para consultar tu recomendación después.
               </p>
-            </div>
+            </motion.div>
 
-            <div className="space-y-2">
+            <motion.div variants={resultSectionVariants} className="space-y-2">
               <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>
                 Puntajes por categoría
               </p>
-              {scores.map(([name, score], index) => {
-                const pct = maxScore > 0 ? (score / maxScore) * 100 : 0;
+              {scores.map((score, index) => {
+                const pct = score.normalizedIndex;
                 return (
-                  <div key={name} className="space-y-0.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span style={{ color: "var(--foreground)" }}>{name}</span>
-                      <span style={{ color: "var(--muted-foreground)" }}>{score}</span>
+                  <div key={score.categoryId} className="space-y-0.5">
+                    <div className="flex items-center justify-between text-sm">
+                      <span style={{ color: "var(--foreground)" }}>{score.categoryName}</span>
+                      <span style={{ color: "var(--muted-foreground)" }}>{pct.toFixed(2)}%</span>
                     </div>
                     <div className="chat-score-bar">
                       <div className="chat-score-fill" style={{ width: `${pct}%`, background: getScoreColor(index) }} />
@@ -370,19 +566,17 @@ export function ChatClient() {
                   </div>
                 );
               })}
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
         ) : null}
-
-        <div ref={messagesEndRef} />
       </div>
 
       {/* Bottom input */}
-      <div className="px-5 py-5" style={{ borderTop: "1px solid var(--border)", background: "var(--cream)" }}>
+      <div className="px-6 py-6" style={{ borderTop: "1px solid var(--border)", background: "var(--cream)" }}>
         {canStart ? (
           <div className="relative rounded-xl shadow-sm">
             <input
-              className="w-full p-4 pr-14 text-sm rounded-xl border outline-none transition-all"
+              className="w-full p-4 pr-14 text-base rounded-xl border outline-none transition-all duration-150"
               style={{
                 borderColor: "var(--border)",
                 background: "#fff",
@@ -390,7 +584,7 @@ export function ChatClient() {
               }}
               onFocus={(e) => { e.currentTarget.style.borderColor = "var(--primary)"; e.currentTarget.style.boxShadow = "0 0 0 3px rgba(29, 67, 57, 0.12)"; }}
               onBlur={(e) => { e.currentTarget.style.borderColor = "var(--border)"; e.currentTarget.style.boxShadow = "none"; }}
-              placeholder="Escribe tu nombre para iniciar..."
+              placeholder="Escribe tu nombre aquí..."
               value={inputMessage}
               onChange={(event) => setInputMessage(event.target.value)}
               onKeyDown={(event) => event.key === "Enter" && sendMessage()}
@@ -399,7 +593,7 @@ export function ChatClient() {
               type="button"
               disabled={loading}
               onClick={sendMessage}
-              className="absolute right-4 top-1/2 -translate-y-1/2 p-1.5 rounded-full transition-colors disabled:opacity-50"
+              className="absolute right-4 top-1/2 -translate-y-1/2 p-2 rounded-full transition-colors duration-150 disabled:opacity-50"
               style={{ color: "var(--muted-foreground)" }}
               onMouseEnter={(e) => { e.currentTarget.style.background = "var(--secondary)"; }}
               onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
@@ -416,9 +610,14 @@ export function ChatClient() {
         )}
 
         {error ? (
-          <p className="mt-2 text-center text-sm" style={{ color: "var(--destructive)" }}>
+          <motion.p
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-3 text-center text-sm"
+            style={{ color: "var(--destructive)" }}
+          >
             {error}
-          </p>
+          </motion.p>
         ) : null}
       </div>
     </div>

@@ -1,7 +1,7 @@
 // components/layout/Navbar.tsx
 
 import Link from "next/link";
-import { Leaf, LayoutDashboard, Home} from "lucide-react";
+import { Leaf, LayoutDashboard, Home, Search } from "lucide-react";
 
 type NavbarProps = {
   showAdmin?: boolean;
@@ -58,6 +58,13 @@ export default function Navbar({
 
         {/* Acciones */}
         <div className="flex items-center gap-3">
+          <Link
+            href="/consultar"
+            className="admin-btn-secondary flex items-center gap-2 px-4 py-2 text-sm"
+          >
+            <Search size={16} />
+            Consultar código
+          </Link>
           {showAdmin && (
             <Link
               href="/admin"

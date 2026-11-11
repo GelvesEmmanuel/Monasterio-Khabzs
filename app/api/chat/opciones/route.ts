@@ -21,7 +21,7 @@ export async function GET(request: Request) {
 
   const where = {
     ...(questionId ? { questionId } : {}),
-    ...(categoryId ? { categoryId } : {}),
+    ...(categoryId ? { question: { categoryId } } : {}),
   };
 
   const options = await prisma.answerOption.findMany({
@@ -29,15 +29,13 @@ export async function GET(request: Request) {
     orderBy: [{ id: "desc" }],
     include: {
       question: {
-        select: {
-          id: true,
-          text: true,
-        },
-      },
-      category: {
-        select: {
-          id: true,
-          name: true,
+        include: {
+          category: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
         },
       },
     },
@@ -52,52 +50,40 @@ export async function POST(request: Request) {
 
   const text = typeof body?.text === "string" ? body.text.trim() : "";
   const questionId = Number(body?.questionId);
-  const categoryId = Number(body?.categoryId);
-  const weight = Number(body?.weight);
+  const ordinalValue = Number(body?.ordinalValue);
 
-  if (!text || !Number.isInteger(questionId) || questionId <= 0 || !Number.isInteger(categoryId) || categoryId <= 0 || Number.isNaN(weight)) {
-    return jsonError("text, questionId, categoryId y weight son obligatorios", 400);
+  if (
+    !text ||
+    !Number.isInteger(questionId) ||
+    questionId <= 0 ||
+    !Number.isInteger(ordinalValue) ||
+    ordinalValue < 1 ||
+    ordinalValue > 5
+  ) {
+    return jsonError("text, questionId y ordinalValue entre 1 y 5 son obligatorios", 400);
   }
 
-  const [question, category] = await Promise.all([
-    prisma.question.findUnique({
-      where: {
-        id: questionId,
-      },
-    }),
-    prisma.category.findUnique({
-      where: {
-        id: categoryId,
-      },
-    }),
-  ]);
+  const question = await prisma.question.findUnique({ where: { id: questionId } });
 
   if (!question) {
     return jsonError("pregunta no encontrada", 404);
-  }
-
-  if (!category) {
-    return jsonError("categoria no encontrada", 404);
   }
 
   const option = await prisma.answerOption.create({
     data: {
       text,
       questionId,
-      categoryId,
-      weight,
+      ordinalValue,
     },
     include: {
       question: {
-        select: {
-          id: true,
-          text: true,
-        },
-      },
-      category: {
-        select: {
-          id: true,
-          name: true,
+        include: {
+          category: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
         },
       },
     },

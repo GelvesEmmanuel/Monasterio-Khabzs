@@ -1,0 +1,2 @@
+ALTER TABLE `options`
+ADD COLUMN `ordinal_value` INTEGER NOT NULL DEFAULT 3;

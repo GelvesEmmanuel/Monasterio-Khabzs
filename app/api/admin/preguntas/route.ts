@@ -13,16 +13,35 @@ export async function POST(request: Request) {
   const body = await readJsonBody<QuestionPayload>(request);
   const text = typeof body?.text === "string" ? body.text.trim() : "";
   const order = Number(body?.order);
+  const categoryId = Number(body?.categoryId);
+  const weight = Number(body?.weight);
 
-  if (!text || !Number.isInteger(order) || order <= 0) {
-    return jsonError("text y order son obligatorios", 400);
+  if (
+    !text ||
+    !Number.isInteger(order) ||
+    order <= 0 ||
+    !Number.isInteger(categoryId) ||
+    categoryId <= 0 ||
+    !Number.isInteger(weight) ||
+    weight < 1 ||
+    weight > 5
+  ) {
+    return jsonError("text, order, categoryId y weight entre 1.0 y 5.0 son obligatorios", 400);
+  }
+
+  const category = await prisma.category.findUnique({ where: { id: categoryId } });
+  if (!category) {
+    return jsonError("categoria no encontrada", 404);
   }
 
   const question = await prisma.question.create({
     data: {
       text,
       order,
+      categoryId,
+      weight,
     },
+    include: { category: { select: { id: true, name: true } } },
   });
 
   return NextResponse.json(question, { status: 201 });

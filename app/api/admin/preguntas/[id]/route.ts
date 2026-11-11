@@ -14,17 +14,13 @@ export async function GET(_: Request, context: IdRouteContext) {
   const question = await prisma.question.findUnique({
     where: { id },
     include: {
-      options: {
-        orderBy: [{ id: "desc" }],
-        include: {
-          category: {
-            select: {
-              id: true,
-              name: true,
-            },
-          },
+      category: {
+        select: {
+          id: true,
+          name: true,
         },
       },
+      options: { orderBy: [{ id: "desc" }] },
     },
   });
 
@@ -46,15 +42,32 @@ export async function PUT(request: Request, context: IdRouteContext) {
   const body = await readJsonBody<QuestionPayload>(request);
   const text = typeof body?.text === "string" ? body.text.trim() : "";
   const order = Number(body?.order);
+  const categoryId = Number(body?.categoryId);
+  const weight = Number(body?.weight);
 
-  if (!text || !Number.isInteger(order) || order <= 0) {
-    return jsonError("text y order son obligatorios", 400);
+  if (
+    !text ||
+    !Number.isInteger(order) ||
+    order <= 0 ||
+    !Number.isInteger(categoryId) ||
+    categoryId <= 0 ||
+    !Number.isInteger(weight) ||
+    weight < 1 ||
+    weight > 5
+  ) {
+    return jsonError("text, order, categoryId y weight entre 1.0 y 5.0 son obligatorios", 400);
   }
 
-  const existingQuestion = await prisma.question.findUnique({ where: { id } });
+  const [existingQuestion, category] = await Promise.all([
+    prisma.question.findUnique({ where: { id } }),
+    prisma.category.findUnique({ where: { id: categoryId } }),
+  ]);
 
   if (!existingQuestion) {
     return jsonError("pregunta no encontrada", 404);
+  }
+  if (!category) {
+    return jsonError("categoria no encontrada", 404);
   }
 
   const question = await prisma.question.update({
@@ -62,7 +75,10 @@ export async function PUT(request: Request, context: IdRouteContext) {
     data: {
       text,
       order,
+      categoryId,
+      weight,
     },
+    include: { category: { select: { id: true, name: true } } },
   });
 
   return NextResponse.json(question);

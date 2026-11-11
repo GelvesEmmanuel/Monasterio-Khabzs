@@ -85,6 +85,8 @@ body {
   color: var(--foreground) !important;
   font-family: var(--font-inter), sans-serif;
   line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 html {
@@ -169,8 +171,29 @@ h5 {
 
 /* ── Chat ────────────────────────────────────────── */
 .chat-container {
-  max-width: 42rem;
+  max-width: 52rem;
   margin: 0 auto;
+}
+
+.chat-card-shadow {
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.04),
+    0 8px 32px rgba(0, 0, 0, 0.06);
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.typewriter-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  background: var(--foreground);
+  margin-left: 2px;
+  animation: blink 0.8s step-end infinite;
+  vertical-align: text-bottom;
 }
 
 .chat-message-assistant {

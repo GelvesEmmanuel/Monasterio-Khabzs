@@ -7,17 +7,13 @@ export default async function AdminPreguntasPage() {
     prisma.question.findMany({
       orderBy: [{ order: "asc" }, { id: "desc" }],
       include: {
-        options: {
-          orderBy: [{ id: "desc" }],
-          include: {
-            category: {
-              select: {
-                id: true,
-                name: true,
-              },
-            },
+        category: {
+          select: {
+            id: true,
+            name: true,
           },
         },
+        options: { orderBy: [{ id: "desc" }] },
       },
     }),
   ]);

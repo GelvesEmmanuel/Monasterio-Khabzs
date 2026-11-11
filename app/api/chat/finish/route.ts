@@ -23,12 +23,15 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { recommendation, scores } = await buildSessionRecommendation(sessionId);
+    const { recommendation, scores, decisionDetails, resolvedPlan } = await buildSessionRecommendation(sessionId);
 
-    const aiFeedback = generateAifeedback({
+    const aiFeedback = await generateAifeedback({
       userName: session.userName,
       categoryName: recommendation.category.name,
       planTitle: recommendation.spiritualPlan.title,
+      planDescription: recommendation.spiritualPlan.description ?? undefined,
+      secondaryPlanTitle: resolvedPlan.secondaryPlan?.title,
+      decision: decisionDetails,
       scores,
     });
 
@@ -52,6 +55,8 @@ export async function POST(request: Request) {
       code: updated.code,
       category: updated.category,
       plan: updated.spiritualPlan,
+      secondaryPlan: resolvedPlan.secondaryPlan,
+      decisionDetails,
       scores,
       aiFeedback: updated.aiFeedback,
     });

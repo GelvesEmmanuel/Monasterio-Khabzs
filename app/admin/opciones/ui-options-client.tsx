@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useState } from "react";
 import type { CategorySummary } from "@/types/category";
 import type { Option, OptionPayload } from "@/types/option";
 import type { Question } from "@/types/question";
@@ -8,27 +8,25 @@ import {List} from "lucide-react";
 
 type OptionsClientProps = {
   initialCategories: CategorySummary[];
-  initialQuestions: Question[];
+  initialQuestions: (Question & { category: CategorySummary })[];
   initialOptions: Option[]; 
 };
 
 type OptionFormState = {
   text: string;
-  weight: string;
+  ordinalValue: string;
   questionId: string;
-  categoryId: string;
 };
 
 const emptyForm: OptionFormState = {
   text: "",
-  weight: "",
+  ordinalValue: "3",
   questionId: "",
-  categoryId: "",
 };
 
 export function OptionsClient({ initialCategories, initialQuestions, initialOptions }: OptionsClientProps) {
   const [categories] = useState<CategorySummary[]>(initialCategories);
-  const [questions] = useState<Question[]>(initialQuestions);
+  const [questions] = useState(initialQuestions);
   const [options, setOptions] = useState<Option[]>(initialOptions);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -39,11 +37,7 @@ export function OptionsClient({ initialCategories, initialQuestions, initialOpti
   const [filterCategoryId, setFilterCategoryId] = useState<string>("");
 
   const hasQuestions = questions.length > 0;
-  const hasCategories = categories.length > 0;
-  const currentQuestion = useMemo(
-    () => questions.find((question) => String(question.id) === form.questionId),
-    [questions, form.questionId],
-  );
+  const currentQuestion = questions.find((question) => String(question.id) === form.questionId);
 
   async function loadOptions(questionId?: string, categoryId?: string) {
     setError(null);
@@ -84,12 +78,17 @@ export function OptionsClient({ initialCategories, initialQuestions, initialOpti
     const payload: OptionPayload = {
       text: form.text.trim(),
       questionId: Number(form.questionId),
-      categoryId: Number(form.categoryId),
-      weight: Number(form.weight),
+      ordinalValue: Number(form.ordinalValue),
     };
 
-    if (!payload.text || !Number.isInteger(payload.questionId) || !Number.isInteger(payload.categoryId) || Number.isNaN(payload.weight)) {
-      setError("Debes completar texto, pregunta, categoria y peso validos");
+    if (
+      !payload.text ||
+      !Number.isInteger(payload.questionId) ||
+      !Number.isInteger(payload.ordinalValue) ||
+      payload.ordinalValue < 1 ||
+      payload.ordinalValue > 5
+    ) {
+      setError("Completa el texto, selecciona una pregunta y un valor Likert entre 1 y 5");
       setSaving(false);
       return;
     }
@@ -125,9 +124,8 @@ export function OptionsClient({ initialCategories, initialQuestions, initialOpti
     setEditingId(option.id);
     setForm({
       text: option.text,
-      weight: String(option.weight),
+      ordinalValue: String(option.ordinalValue),
       questionId: String(option.questionId),
-      categoryId: String(option.categoryId),
     });
     setError(null);
     setShowForm(true);
@@ -193,22 +191,10 @@ export function OptionsClient({ initialCategories, initialQuestions, initialOpti
         </select>
 
         {currentQuestion ? (
-          <p className="text-xs text-neutral-500">Pregunta seleccionada: {currentQuestion.text}</p>
+          <p className="text-xs text-neutral-500">
+            Pregunta: {currentQuestion.text} · {currentQuestion.category.name} · peso {currentQuestion.weight.toFixed(1)}
+          </p>
         ) : null}
-
-        <select
-          className="admin-input w-full px-4 py-3"
-          value={form.categoryId}
-          onChange={(event) => setForm((prev) => ({ ...prev, categoryId: event.target.value }))}
-          disabled={!hasCategories}
-        >
-          <option value="">Selecciona una categoria</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </select>
 
         <input
           className="admin-input w-full px-4 py-3"
@@ -217,19 +203,23 @@ export function OptionsClient({ initialCategories, initialQuestions, initialOpti
           onChange={(event) => setForm((prev) => ({ ...prev, text: event.target.value }))}
         />
 
-        <input
-          type="number"
-          step="0.1"
-          className="admin-input w-full px-4 py-3"
-          placeholder="Peso"
-          value={form.weight}
-          onChange={(event) => setForm((prev) => ({ ...prev, weight: event.target.value }))}
-        />
+        <label className="block space-y-2 text-sm">
+          <span>Valor ordinal de la respuesta (1 a 5)</span>
+          <select
+            className="admin-input w-full px-4 py-3"
+            value={form.ordinalValue}
+            onChange={(event) => setForm((prev) => ({ ...prev, ordinalValue: event.target.value }))}
+          >
+            {[1, 2, 3, 4, 5].map((value) => (
+              <option key={value} value={value}>{value}</option>
+            ))}
+          </select>
+        </label>
 
         <div className="flex gap-2">
           <button
             type="submit"
-            disabled={saving || !hasQuestions || !hasCategories}
+            disabled={saving || !hasQuestions}
             className="admin-btn-primary px-5 py-2 text-sm font-medium disabled:opacity-60"
           >
             {saving ? "Guardando..." : editingId ? "Actualizar" : "Crear"}
@@ -260,7 +250,6 @@ export function OptionsClient({ initialCategories, initialQuestions, initialOpti
         </div>
 
         {!hasQuestions ? <p className="text-sm text-amber-700">Primero debes crear al menos una pregunta.</p> : null}
-        {!hasCategories ? <p className="text-sm text-amber-700">Primero debes crear al menos una categoria.</p> : null}
       </form>
       ) : null}
 
@@ -308,10 +297,11 @@ export function OptionsClient({ initialCategories, initialQuestions, initialOpti
           <thead style={{ background: "var(--background-secondary)" }}>
             <tr>
               <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">ID</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">Categoria</th>
               <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">Pregunta</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">Opcion</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">Categoria</th>
               <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">Peso</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">Opcion</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">Valor Likert</th>
               <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-neutral-600">Acciones</th>
             </tr>
           </thead>
@@ -319,7 +309,7 @@ export function OptionsClient({ initialCategories, initialQuestions, initialOpti
           <tbody className="divide-y divide-neutral-200">
             {options.length === 0 ? (
               <tr>
-                <td className="px-4 py-4 text-sm text-neutral-500" colSpan={6}>
+                <td className="px-4 py-4 text-sm text-neutral-500" colSpan={7}>
                   No hay opciones registradas.
                 </td>
               </tr>
@@ -327,10 +317,11 @@ export function OptionsClient({ initialCategories, initialQuestions, initialOpti
               options.map((option) => (
                 <tr key={option.id}>
                   <td className="px-4 py-3 text-sm text-neutral-700">{option.id}</td>
-                  <td className="px-4 py-3 text-sm text-neutral-700">{option.category.name}</td>
                   <td className="px-4 py-3 text-sm text-neutral-700">{option.question.text}</td>
+                  <td className="px-4 py-3 text-sm text-neutral-700">{option.question.category.name}</td>
+                  <td className="px-4 py-3 text-sm text-neutral-700">{option.question.weight.toFixed(1)}</td>
                   <td className="px-4 py-3 text-sm font-medium text-neutral-900">{option.text}</td>
-                  <td className="px-4 py-3 text-sm text-neutral-700">{option.weight}</td>
+                  <td className="px-4 py-3 text-sm text-neutral-700">{option.ordinalValue}</td>
                   <td className="px-4 py-3 text-right text-sm">
                     <div className="inline-flex gap-2">
                       <button

@@ -1,19 +1,18 @@
 import type { CategorySummary } from "./category";
-import type { QuestionSummary } from "./question";
+import type { Question } from "./question";
 
 export type Option = {
   id: number;
   text: string;
-  weight: number;
+  ordinalValue: number;
   questionId: number;
-  categoryId: number;
-  question: QuestionSummary;
-  category: CategorySummary;
+  question: Question & {
+    category: CategorySummary;
+  };
 };
 
 export type OptionPayload = {
   text: string;
   questionId: number;
-  categoryId: number;
-  weight: number;
+  ordinalValue: number;
 };

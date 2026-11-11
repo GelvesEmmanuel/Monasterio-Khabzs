@@ -26,7 +26,7 @@ model Category {
   id             Int              @id @default(autoincrement())
   name           String
   description    String           @db.Text
-  answerOptions  AnswerOption[]
+  questions      Question[]
   spiritualPlans SpiritualPlan[]
   Recommendation Recommendation[]
 
@@ -34,26 +34,29 @@ model Category {
 }
 
 model Question {
-  id      Int            @id @default(autoincrement())
-  text    String         @db.Text
-  order   Int
-  options AnswerOption[]
+  id         Int            @id @default(autoincrement())
+  categoryId Int            @map("category_id")
+  text       String         @db.Text
+  order      Int
+  weight     Float          @default(1.0) // El peso ahora es de la pregunta
 
+  category   Category       @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  options    AnswerOption[]
+
+  @@index([categoryId])
   @@map("questions")
 }
 
 model AnswerOption {
-  id           Int            @id @default(autoincrement())
-  questionId   Int            @map("question_id")
-  categoryId   Int            @map("category_id")
+  id           Int          @id @default(autoincrement())
+  questionId   Int          @map("question_id")
   text         String
-  weight       Float
-  question     Question       @relation(fields: [questionId], references: [id], onDelete: Cascade)
-  category     Category       @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  ordinalValue Int          @map("ordinal_value") // El 1 a 5 de la escala Likert
+
+  question     Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
   UserResponse UserResponse[]
 
   @@index([questionId])
-  @@index([categoryId])
   @@map("options")
 }
 
@@ -116,24 +119,23 @@ model UserResponse {
 }
 
 model Recommendation {
-  id String @id @default(uuid())
+  id              String        @id @default(uuid())
+  code            String        @unique @map("code")
+  sessionId       String        @unique @map("session_id")
+  categoryId      Int           @map("category_id")
+  spiritualPlanId Int           @map("spiritual_plan_id")
 
-  code      String @unique @map("code")
-  sessionId String @unique @map("session_id")
+  scoresJson      Json          @map("scores_json")
+  aiFeedback      String        @map("ai_feedback") @db.Text
 
-  categoryId Int @map("category_id")
+  userRating      Int?          @map("user_rating")
+  userComment     String?       @map("user_comment") @db.Text
 
-  spiritualPlanId Int @map("spiritual_plan_id")
+  session         Session       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  category        Category      @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  spiritualPlan   SpiritualPlan @relation(fields: [spiritualPlanId], references: [id], onDelete: Cascade)
 
-  scoresJson Json @map("scores_json")
-
-  aiFeedback String @map("ai_feedback") @db.Text
-
-  session       Session       @relation(fields: [sessionId], references: [id])
-  category      Category      @relation(fields: [categoryId], references: [id])
-  spiritualPlan SpiritualPlan @relation(fields: [spiritualPlanId], references: [id])
-
-  createdAt DateTime @default(now()) @map("created_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
 
   @@map("recommendations")
 }
