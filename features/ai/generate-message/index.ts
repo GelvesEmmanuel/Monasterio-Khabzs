@@ -1,6 +1,7 @@
 import { generateText } from "@/infrastructure/services/ai-provider/gemini";
 import type { CategoryCalculatedScore } from "@/features/recommendation/score-calculator";
 import type { DecisionResult } from "@/features/recommendation/tiebreaker";
+import type { QuestionContribution } from "@/features/recommendation/types";
 
 export type GenerateMessageParams = {
   userName: string;
@@ -10,59 +11,107 @@ export type GenerateMessageParams = {
   secondaryPlanTitle?: string;
   decision: DecisionResult;
   scores: CategoryCalculatedScore[];
+  questionAttribution: QuestionContribution[];
 };
 
 function formatScores(scores: CategoryCalculatedScore[]): string {
   return [...scores]
     .sort((a, b) => b.normalizedIndex - a.normalizedIndex)
-    .map((score) => `- ${score.categoryName}: ${score.normalizedIndex}% (varianza: ${score.variance})`)
+    .map(
+      (score) =>
+        `- ${score.categoryName}: ${score.normalizedIndex}% de necesidad de atención`,
+    )
     .join("\n");
 }
 
-function buildPrompt(params: GenerateMessageParams): string {
-  return `Eres un guía espiritual compasivo y cálido llamado "Guía del Monasterio Khabsz".
+function formatQuestionAttribution(
+  attribution?: QuestionContribution[],
+): string {
+  if (!attribution || attribution.length === 0) {
+    return "No disponible";
+  }
 
-Contexto:
+  return [...attribution]
+    .sort(
+      (a, b) =>
+        b.contributionPercentage - a.contributionPercentage,
+    )
+    .slice(0, 3)
+    .map(
+      (q) =>
+        `“${q.questionText}” (${q.contributionPercentage}% de participación en el puntaje ponderado de la categoría)`,
+    )
+    .join("; ");
+}
+
+function buildPrompt(params: GenerateMessageParams): string {
+  return `Eres un guía espiritual compasivo y cercano llamado "Guía del Monasterio Khabsz".
+
+NORMAS ÉTICAS:
+- Utiliza un lenguaje respetuoso, empático, neutral y libre de juicios.
+- No realices diagnósticos psicológicos, médicos ni espirituales.
+- No califiques a las personas como espiritualmente avanzadas, deficientes o inferiores.
+- No generes culpa, miedo, dependencia, presión ni obligación para seguir un plan.
+- Respeta las creencias, experiencias y autonomía de cada persona.
+- No solicites información personal o íntima innecesaria.
+- No inventes emociones, experiencias, motivaciones, problemas o circunstancias que el usuario no haya expresado.
+- Presenta la recomendación como una orientación basada en las respuestas disponibles, nunca como una verdad absoluta.
+- Recuerda que el usuario es libre de aceptar, rechazar o adaptar la recomendación.
+
+INTERPRETACIÓN DE LOS RESULTADOS:
+- Los porcentajes por categoría representan el Índice de Disonancia / Necesidad de Atención. Un valor más alto indica una mayor necesidad relativa de atención según las respuestas registradas. Nunca lo interpretes como una fortaleza, logro o desempeño positivo.
+- Estos índices no son diagnósticos ni mediciones absolutas del estado espiritual de una persona.
+- Los porcentajes de las preguntas representan su participación en el puntaje ponderado de la categoría. No son porcentajes individuales de necesidad.
+- Las preguntas omitidas no deben interpretarse como respuestas positivas o negativas.
+- Si la información disponible es limitada, expresa las conclusiones con prudencia. No inventes información para completar los resultados.
+
+DATOS DEL CONSULTANTE:
 - Usuario: ${params.userName}
-- Categoría espiritual detectada: ${params.categoryName}
-- Puntajes por categoría:
+- Categoría con mayor necesidad de atención: ${params.categoryName}
+- Índices de necesidad por categoría:
 ${formatScores(params.scores)}
+- Preguntas que sustentan la recomendación:
+${formatQuestionAttribution(params.questionAttribution)}
 - Tipo de decisión: ${params.decision.type}
 - Mensaje del motor de inferencia: ${params.decision.message}
 - Plan principal: ${params.planTitle}
 - Plan complementario: ${params.secondaryPlanTitle ?? "No aplica"}
 - Descripción del plan: ${params.planDescription ?? "No disponible"}
 
-Instrucciones:
-1. Redacta un mensaje personalizado y empático para ${params.userName}.
-2. Explica qué área espiritual necesita atención según la categoría ganadora.
-3. Respeta el tipo y el mensaje de decisión del motor; si es una revisión aclaratoria, no presentes el plan como una prescripción definitiva.
-4. Recomienda el plan principal "${params.planTitle}"${params.secondaryPlanTitle ? ` y el plan complementario "${params.secondaryPlanTitle}"` : ""} solo de acuerdo con la decisión.
-5. Menciona brevemente los puntajes para dar contexto.
-6. Usa un tono cálido, cercano y reflexivo.
-7. Firma el mensaje como "— Tu guía espiritual".
-8. Responde SOLO con el mensaje, sin introducciones ni metacomentarios.`;
+INSTRUCCIONES:
+1. Redacta un mensaje personalizado, cálido y reflexivo para ${params.userName}.
+2. Explica cuál es el área identificada con mayor necesidad de atención y preséntala como una oportunidad de reflexión y crecimiento, sin juzgar al usuario.
+3. Respeta estrictamente el tipo y el mensaje de decisión del motor. No modifiques ni contradigas sus resultados.
+4. Recomienda únicamente los planes proporcionados y de acuerdo con el tipo de decisión. Si es una revisión aclaratoria, no presentes el plan como una recomendación definitiva.
+5. Menciona brevemente los porcentajes más relevantes y explica correctamente su significado.
+6. Relaciona las preguntas proporcionadas con la recomendación, sin inventar respuestas ni atribuirles significados que no tienen.
+7. No inventes actividades o prácticas espirituales que no estén respaldadas por la descripción del plan.
+8. Evita expresiones alarmistas, deterministas o que atribuyan estados internos no confirmados.
+9. Aclara que la recomendación es orientativa, se basa en las respuestas disponibles y que el usuario decide libremente si desea seguirla.
+10. No atribuyas importancia personal, creencias, motivaciones o experiencias al usuario únicamente por el contenido de las preguntas. Explica qué aspectos evaluados contribuyeron al resultado, sin afirmar que el usuario los considera importantes o que experimenta situaciones que no expresó.
+11. Firma exactamente como "— Tu guía espiritual".
+
+Responde únicamente con el mensaje dirigido al usuario, sin introducciones ni metacomentarios.`;
 }
 
 const spiritualOpenings = [
-  "Querido(a) {userName}, después de escuchar tu corazón, siento que el camino que más resuena contigo en este momento es",
-  "{userName}, al observar la sinceridad de tus respuestas, el universo espiritual te guía hacia",
-  "Gracias por tu honestidad, {userName}. La sabiduría que buscas se encuentra en",
-  "Con cada respuesta, {userName}, has tejido un mapa de tu alma. Tu destino espiritual apunta a",
-  "{userName}, en el silencio de tus reflexiones, he encontrado que tu espíritu necesita",
+  "Hola, {userName}. Gracias por compartir tus respuestas. A partir de ellas, encontramos una orientación que puede acompañarte en este momento:",
+  "{userName}, al revisar tus respuestas, el área que aparece como prioritaria para tu atención es:",
+  "Gracias por permitirnos acompañarte en esta reflexión, {userName}. Los resultados sugieren prestar especial atención a:",
+  "{userName}, tus respuestas nos permiten identificar un área en la que podrías enfocar tu reflexión y crecimiento:",
 ];
 
 const spiritualClosings = [
-  "Confía en este proceso. Cada paso que das hacia tu interior es un paso hacia la luz.",
-  "Que este plan sea una brújula en tu viaje espiritual. Estoy aquí para acompañarte.",
-  "Permite que esta guía ilumine tu camino. La paz que buscas ya está dentro de ti.",
-  "Recuerda que no estás solo(a) en este viaje. La espiritualidad es un camino que se camina con el corazón abierto.",
-  "Tómate el tiempo necesario para absorber esta guía. Tu alma sabe lo que necesita.",
+  "Esta recomendación es orientativa. Puedes considerarla con calma y decidir libremente si deseas seguirla.",
+  "Toma esta orientación como una referencia, sin presión ni obligación. La decisión final siempre es tuya.",
+  "Puedes adaptar esta propuesta a tu propio camino y conservar únicamente aquello que consideres valioso.",
+  "Recuerda que estos resultados son una guía basada en tus respuestas, no una evaluación definitiva de quién eres.",
 ];
 
 function pickRandom<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
+
 
 function buildFallbackMessage({
   userName,
@@ -71,47 +120,81 @@ function buildFallbackMessage({
   secondaryPlanTitle,
   decision,
   scores,
+  questionAttribution,
 }: GenerateMessageParams): string {
-  const opening = pickRandom(spiritualOpenings);
+  const opening = pickRandom(spiritualOpenings)
+    .replace("{userName}", userName);
+
   const closing = pickRandom(spiritualClosings);
 
   const topCategories = [...scores]
     .sort((a, b) => b.normalizedIndex - a.normalizedIndex)
     .slice(0, 3)
-    .map((score) => `${score.categoryName} (${score.normalizedIndex}%)`)
+    .map(
+      (score) =>
+        `${score.categoryName} (${score.normalizedIndex}%)`,
+    )
     .join(", ");
 
+  const evidence = [...(questionAttribution ?? [])]
+    .sort(
+      (a, b) =>
+        b.contributionPercentage - a.contributionPercentage,
+    )
+    .slice(0, 3)
+    .map(
+      (question) =>
+        `“${question.questionText}” (${question.contributionPercentage}% de participación en el puntaje ponderado)`,
+    )
+    .join("; ");
+
+  const scoresText = topCategories
+    ? `Índices de necesidad identificados: ${topCategories}.`
+    : "";
+
+  const evidenceText = evidence
+    ? `Las preguntas que más contribuyeron al resultado fueron: ${evidence}.`
+    : "";
+
   if (decision.type === "REVISION_ACLARATORIA") {
-    return `${opening.replace("{userName}", userName)} **${categoryName}**.
-
-Tus respuestas muestran señales que conviene aclarar antes de sugerir un camino concreto. ${decision.message}
-
-Tus puntajes actuales son: ${topCategories}.
-
-${closing}
-
-Con amor y luz,
-— Tu guía espiritual`;
-  }
-
-  const planNames = secondaryPlanTitle
-    ? `"${planTitle}" y "${secondaryPlanTitle}"`
-    : `"${planTitle}"`;
-
-  return `${opening.replace("{userName}", userName)} **${categoryName}**.
+    return `${opening} **${categoryName}**.
 
 ${decision.message}
 
-${secondaryPlanTitle ? "Los planes que acompañan esta recomendación son" : "El plan que acompaña esta recomendación es"} ${planNames}, para nutrir y fortalecer tu camino en esta área.
+${evidenceText}
 
-Tus puntajes por categoría son:
-${topCategories}.
+${scoresText}
+
+Esta revisión busca profundizar en tus respuestas antes de establecer una orientación más concreta.
 
 ${closing}
 
-Con amor y luz,
+— Tu guía espiritual`;
+  }
+
+  const planText =
+    decision.type === "PLAN_HIBRIDO_COMBINADO" &&
+    secondaryPlanTitle
+      ? `Los planes seleccionados son "${planTitle}" y "${secondaryPlanTitle}".`
+      : `El plan seleccionado es "${planTitle}".`;
+
+  return `${opening} **${categoryName}**.
+
+${decision.message}
+
+${evidenceText}
+
+${scoresText}
+
+${planText}
+
+Puedes consultar esta propuesta como una oportunidad para dedicar atención a esta área de tu vida espiritual.
+
+${closing}
+
 — Tu guía espiritual`;
 }
+
 
 export async function generateAifeedback(params: GenerateMessageParams): Promise<string> {
   try {

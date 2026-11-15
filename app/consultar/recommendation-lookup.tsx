@@ -1,35 +1,14 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-
-type StoredScore = {
-  category_id: number;
-  category_name: string;
-  raw_score: number;
-  normalized_index: number;
-  variance: number;
-};
-
-type StoredRecommendationDetails = {
-  decision_type?: string;
-  message?: string;
-  confidence?: string;
-  secondary_plan?: {
-    id: number;
-    title: string;
-    description: string | null;
-    pdf_url: string;
-    category_id: number;
-  } | null;
-  scores_por_categoria?: StoredScore[];
-};
+import type { StoredRecommendationScores } from "@/features/recommendation/types";
 
 type RecommendationResult = {
   code: string;
   createdAt: string;
   category: { id: number; name: string };
   spiritualPlan: { id: number; title: string; description: string | null; pdfUrl: string };
-  scoresJson: StoredRecommendationDetails;
+  scoresJson: StoredRecommendationScores;
   aiFeedback: string;
 };
 
@@ -166,6 +145,32 @@ export function RecommendationLookup() {
                   </div>
                 ))}
               </div>
+            </section>
+          ) : null}
+
+          {result.scoresJson.question_attribution?.length ? (
+            <section className="space-y-3">
+              <h3 className="text-sm font-semibold">Respuestas que sustentan la recomendación</h3>
+              <ul className="space-y-2 text-sm">
+                {result.scoresJson.question_attribution.map((question) => (
+                  <li key={question.questionId} className="flex items-start justify-between gap-4">
+                    <span>{question.questionText}</span>
+                    <span className="shrink-0 tabular-nums">
+                      {question.contributionPercentage.toFixed(2)}%
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {result.scoresJson.metrics ? (
+                <p className="text-xs" style={{ color: "var(--muted-foreground)" }}>
+                  Confianza: {result.scoresJson.confidence} · Delta I:{" "}
+                  {result.scoresJson.metrics.delta_i_percentage_points === null
+                    ? "N/A"
+                    : `${result.scoresJson.metrics.delta_i_percentage_points.toFixed(2)}%`}{" "}
+                  · Varianza intra-categoría (σ²):{" "}
+                  {result.scoresJson.metrics.sigma_squared.toFixed(2)}
+                </p>
+              ) : null}
             </section>
           ) : null}
 

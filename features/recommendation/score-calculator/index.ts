@@ -1,6 +1,11 @@
+import type { QuestionContribution } from "../types";
+
 export type ResponseOptionWithDetails = {
   option: {
     id: number;
+    questionId: number;
+    questionOrder: number;
+    questionText: string;
     categoryId: number;
     weight: number;
     ordinalValue: number;
@@ -18,6 +23,7 @@ export type CategoryCalculatedScore = {
   normalizedIndex: number;
   variance: number;
   adjustedValues: number[];
+  questionAttribution: QuestionContribution[];
 };
 
 export function calculateScores(responses: ResponseOptionWithDetails[]): CategoryCalculatedScore[] {
@@ -30,7 +36,15 @@ export function calculateScores(responses: ResponseOptionWithDetails[]): Categor
     totalWeightedScore: number;
     maxPossibleWeightedScore: number;
     adjustedValues: number[];
+    questionContributions: {
+      questionId: number;
+      questionOrder: number;
+      questionText: string;
+      responseScore: number;
+      weightedScore: number;
+    }[];
   }>();
+  const answeredQuestionIds = new Set<number>();
 
   for (const [index, response] of responses.entries()) {
     const option = response?.option;
@@ -38,6 +52,12 @@ export function calculateScores(responses: ResponseOptionWithDetails[]): Categor
       !option ||
       !Number.isInteger(option.id) ||
       option.id <= 0 ||
+      !Number.isInteger(option.questionId) ||
+      option.questionId <= 0 ||
+      !Number.isInteger(option.questionOrder) ||
+      option.questionOrder <= 0 ||
+      typeof option.questionText !== "string" ||
+      option.questionText.trim() === "" ||
       !Number.isInteger(option.categoryId) ||
       option.categoryId <= 0 ||
       !Number.isInteger(option.category?.id) ||
@@ -53,6 +73,11 @@ export function calculateScores(responses: ResponseOptionWithDetails[]): Categor
       throw new Error(`La respuesta ${index + 1} contiene datos inválidos.`);
     }
 
+    if (answeredQuestionIds.has(option.questionId)) {
+      throw new Error(`La pregunta ${option.questionId} tiene más de una respuesta.`);
+    }
+    answeredQuestionIds.add(option.questionId);
+
     const { categoryId, weight, ordinalValue } = option;
     const categoryName = option.category.name.trim();
     const adjustedNeed = 6 - ordinalValue;
@@ -63,6 +88,7 @@ export function calculateScores(responses: ResponseOptionWithDetails[]): Categor
         totalWeightedScore: 0,
         maxPossibleWeightedScore: 0,
         adjustedValues: [],
+        questionContributions: [],
       });
     }
 
@@ -74,6 +100,13 @@ export function calculateScores(responses: ResponseOptionWithDetails[]): Categor
     catData.totalWeightedScore += weight * adjustedNeed;
     catData.maxPossibleWeightedScore += weight * 5;
     catData.adjustedValues.push(adjustedNeed);
+    catData.questionContributions.push({
+      questionId: option.questionId,
+      questionOrder: option.questionOrder,
+      questionText: option.questionText.trim(),
+      responseScore: adjustedNeed,
+      weightedScore: weight * adjustedNeed,
+    });
 
     if (
       !Number.isFinite(catData.totalWeightedScore) ||
@@ -86,6 +119,10 @@ export function calculateScores(responses: ResponseOptionWithDetails[]): Categor
   const results: CategoryCalculatedScore[] = [];
 
   for (const [categoryId, data] of categoryDataMap.entries()) {
+    if (data.totalWeightedScore <= 0 || data.maxPossibleWeightedScore <= 0) {
+      throw new Error(`La categoría ${categoryId} no tiene respuestas válidas para calcular.`);
+    }
+
     const normalizedIndex = (data.totalWeightedScore / data.maxPossibleWeightedScore) * 100;
     const variance = calculateVariance(data.adjustedValues);
 
@@ -96,6 +133,21 @@ export function calculateScores(responses: ResponseOptionWithDetails[]): Categor
       normalizedIndex: Number(normalizedIndex.toFixed(2)),
       variance: Number(variance.toFixed(2)),
       adjustedValues: data.adjustedValues,
+      questionAttribution: data.questionContributions
+        .map((contribution) => ({
+          questionId: contribution.questionId,
+          questionOrder: contribution.questionOrder,
+          questionText: contribution.questionText,
+          responseScore: contribution.responseScore,
+          contributionPercentage: Number(
+            ((contribution.weightedScore / data.totalWeightedScore) * 100).toFixed(2),
+          ),
+        }))
+        .sort(
+          (a, b) =>
+            b.contributionPercentage - a.contributionPercentage ||
+            a.questionOrder - b.questionOrder,
+        ),
     });
   }
 

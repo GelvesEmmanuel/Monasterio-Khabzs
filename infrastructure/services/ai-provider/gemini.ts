@@ -22,8 +22,8 @@ export async function generateText(prompt: string): Promise<string> {
     model: MODEL,
     contents: prompt,
     config: {
-      temperature: 0.8,
-      maxOutputTokens: 512,
+      temperature: 0.7,
+      maxOutputTokens: 2000,
       topP: 0.95,
     },
   });

@@ -4,20 +4,25 @@ import { calculateScores, type ResponseOptionWithDetails } from "@/features/reco
 import { resolveRecommendationDecision } from "@/features/recommendation/tiebreaker";
 import { selectPlanByDecision } from "@/features/recommendation/plan-selector";
 import { generateRecommendationCode } from "@/features/recommendation/code-generator";
+import type { StoredRecommendationScores } from "@/features/recommendation/types";
 
 export async function buildSessionRecommendation(sessionId: string) {
   const session = await prisma.session.findUnique({ where: { id: sessionId } });
   if (!session) {
     throw new Error("Sesión no encontrada");
   }
-
   const rawResponses = await prisma.userResponse.findMany({
     where: { sessionId },
     include: {
       option: {
         include: {
           question: {
-            include: {
+            select: {
+              id: true,
+              order: true,
+              text: true,
+              categoryId: true,
+              weight: true,
               category: {
                 select: { id: true, name: true },
               },
@@ -30,17 +35,22 @@ export async function buildSessionRecommendation(sessionId: string) {
 
   const questionCount = await prisma.question.count();
   const answeredQuestionIds = new Set(rawResponses.map(({ option }) => option.questionId));
-  if (
-    questionCount === 0 ||
-    rawResponses.length !== questionCount ||
-    answeredQuestionIds.size !== questionCount
-  ) {
-    throw new Error("La sesión debe tener exactamente una respuesta para cada pregunta.");
+  if (questionCount === 0) {
+    throw new Error("No hay preguntas disponibles para generar una recomendación.");
+  }
+  if (rawResponses.length === 0) {
+    throw new Error("Responde al menos una pregunta para generar una recomendación.");
+  }
+  if (answeredQuestionIds.size !== rawResponses.length) {
+    throw new Error("La sesión contiene más de una respuesta para la misma pregunta.");
   }
 
   const formattedResponses: ResponseOptionWithDetails[] = rawResponses.map(({ option }) => ({
     option: {
       id: option.id,
+      questionId: option.question.id,
+      questionOrder: option.question.order,
+      questionText: option.question.text,
       categoryId: option.question.categoryId,
       weight: option.question.weight,
       ordinalValue: option.ordinalValue,
@@ -51,11 +61,31 @@ export async function buildSessionRecommendation(sessionId: string) {
   const scores = calculateScores(formattedResponses);
   const decisionDetails = resolveRecommendationDecision(scores);
   const resolvedPlan = await selectPlanByDecision(decisionDetails);
-
+  const top1 = scores[0];
+  const top2 = scores[1] ?? null;
+  const deltaI = top2
+    ? Number((top1.normalizedIndex - top2.normalizedIndex).toFixed(2))
+    : null;
   const scoresJson = {
     decision_type: decisionDetails.type,
     message: decisionDetails.message,
     confidence: decisionDetails.confidence,
+    metrics: {
+      top_1: {
+        category_id: top1.categoryId,
+        category_name: top1.categoryName,
+        normalized_index: top1.normalizedIndex,
+      },
+      top_2: top2
+        ? {
+            category_id: top2.categoryId,
+            category_name: top2.categoryName,
+            normalized_index: top2.normalizedIndex,
+          }
+        : null,
+      delta_i_percentage_points: deltaI,
+      sigma_squared: top1.variance,
+    },
     secondary_plan: resolvedPlan.secondaryPlan
       ? {
           id: resolvedPlan.secondaryPlan.id,
@@ -65,6 +95,7 @@ export async function buildSessionRecommendation(sessionId: string) {
           category_id: resolvedPlan.secondaryPlan.categoryId,
         }
       : null,
+    question_attribution: top1.questionAttribution,
     scores_por_categoria: scores.map((score) => ({
       category_id: score.categoryId,
       category_name: score.categoryName,
@@ -73,7 +104,7 @@ export async function buildSessionRecommendation(sessionId: string) {
       variance: score.variance,
       adjusted_values: score.adjustedValues,
     })),
-  } satisfies Prisma.InputJsonObject;
+  } satisfies StoredRecommendationScores & Prisma.InputJsonObject;
 
   const existingRecommendation = await prisma.recommendation.findUnique({ where: { sessionId } });
   const code = existingRecommendation?.code ?? (await generateRecommendationCode());

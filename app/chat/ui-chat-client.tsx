@@ -146,7 +146,7 @@ export function ChatClient() {
     {
       id: "welcome",
       role: "assistant",
-      text: "Hola, soy tu guía espiritual. Para comenzar, dime tu nombre.",
+      text: "Hola, soy tu guía espiritual. Este sistema hará algunas preguntas para identificar tus intereses y necesidades de orientación espiritual. Según tus respuestas, el motor analizará las categorías asociadas y generará una recomendación orientativa. Las recomendaciones no representan un diagnóstico ni una evaluación definitiva y puedes usar un nombre o seudónimo si lo prefieres.",
     },
   ]);
   const [lastScrolledMessageId, setLastScrolledMessageId] = useState<string | null>(null);
@@ -185,7 +185,7 @@ export function ChatClient() {
     setError(null);
     const normalizedName = inputMessage.trim();
     if (!normalizedName) {
-      setError("Escribe tu nombre para iniciar");
+      setError("Escribe un nombre o seudónimo para iniciar");
       return;
     }
 
@@ -229,6 +229,38 @@ export function ChatClient() {
     }
   }
 
+  async function advanceQuestionnaire() {
+    if (!sessionId) return;
+
+    if (currentIndex + 1 < questions.length) {
+      setTyping(true);
+      await new Promise((r) => setTimeout(r, 1000));
+      setTyping(false);
+      setCurrentIndex((prev) => prev + 1);
+      pushAssistantMessage("Gracias. Continuemos con la siguiente pregunta.");
+      return;
+    }
+
+    setTyping(true);
+    await new Promise((r) => setTimeout(r, 1200));
+    setTyping(false);
+
+    const finishResponse = await fetch("/api/chat/finish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId }),
+    });
+
+    if (!finishResponse.ok) {
+      const body = (await finishResponse.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(body?.error ?? "No fue posible finalizar el cuestionario");
+    }
+
+    const finishData = (await finishResponse.json()) as FinishResult;
+    setResult(finishData);
+    pushAssistantMessage(finishData.aiFeedback ?? "He analizado tus respuestas. Aquí tienes tu guía espiritual personalizada.", true);
+  }
+
   async function selectOption(option: ChatOption) {
     if (!sessionId || !currentQuestion) return;
 
@@ -249,37 +281,26 @@ export function ChatClient() {
         throw new Error(body?.error ?? "No fue posible guardar la respuesta");
       }
 
-      const isLastQuestion = currentIndex + 1 >= questions.length;
-
-      if (!isLastQuestion) {
-        setTyping(true);
-        await new Promise((r) => setTimeout(r, 1000));
-        setTyping(false);
-        setCurrentIndex((prev) => prev + 1);
-        pushAssistantMessage("Gracias. Continuemos con la siguiente pregunta.");
-        return;
-      }
-
-      setTyping(true);
-      await new Promise((r) => setTimeout(r, 1200));
-      setTyping(false);
-
-      const finishResponse = await fetch("/api/chat/finish", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId }),
-      });
-
-      if (!finishResponse.ok) {
-        const body = (await finishResponse.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error ?? "No fue posible finalizar el cuestionario");
-      }
-
-      const finishData = (await finishResponse.json()) as FinishResult;
-      setResult(finishData);
-      pushAssistantMessage(finishData.aiFeedback ?? "He analizado tus respuestas. Aquí tienes tu guía espiritual personalizada.", true);
+      await advanceQuestionnaire();
     } catch (selectError) {
       const message = selectError instanceof Error ? selectError.message : "No fue posible guardar la respuesta";
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function skipQuestion() {
+    if (!sessionId || !currentQuestion) return;
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      pushUserMessage("Prefiero no responder");
+      await advanceQuestionnaire();
+    } catch (skipError) {
+      const message = skipError instanceof Error ? skipError.message : "No fue posible continuar el cuestionario";
       setError(message);
     } finally {
       setLoading(false);
@@ -294,7 +315,7 @@ export function ChatClient() {
   }
 
   const canStart = !sessionId;
-  const answeredCount = Math.min(currentIndex, questions.length);
+  const completedCount = Math.min(currentIndex, questions.length);
   const totalQuestions = questions.length;
   const hasProgress = sessionId && !result && totalQuestions > 0;
   const scores = result?.scores ?? [];
@@ -302,7 +323,7 @@ export function ChatClient() {
   return (
     <div className="flex w-full mx-auto flex-col overflow-hidden rounded-3xl chat-card-shadow" style={{ background: "var(--cream)", border: "1px solid var(--border)" }}>
       {/* Header */}
-      <div className="px-6 py-5 flex items-center justify-between" style={{ background: "var(--primary)" }}>
+      <div className="px-3 py-3 flex items-center justify-between" style={{ background: "var(--primary)" }}>
         <div className="flex items-center gap-3">
           <div className="flex items-center justify-center h-9 w-9 rounded-full" style={{ background: "rgba(255,255,255,0.12)" }}>
             <Leaf className="h-5 w-5 text-white" />
@@ -337,10 +358,10 @@ export function ChatClient() {
           >
             <div className="flex items-center gap-3">
               <div className="chat-progress-bar flex-1">
-                <div className="chat-progress-fill" style={{ width: `${(answeredCount / totalQuestions) * 100}%` }} />
+                <div className="chat-progress-fill" style={{ width: `${(completedCount / totalQuestions) * 100}%` }} />
               </div>
               <span className="text-sm font-medium whitespace-nowrap" style={{ color: "var(--muted-foreground)" }}>
-                {answeredCount}/{totalQuestions}
+                {completedCount}/{totalQuestions}
               </span>
             </div>
           </motion.div>
@@ -420,7 +441,7 @@ export function ChatClient() {
             <motion.p
               variants={optionVariants}
               className="text-base font-semibold"
-              style={{ fontFamily: "var(--font-display)", color: "var(--primary)" }}
+              style={{ fontFamily: "var(--font-display)", color: "var(--primary)", textWrap: "balance" }}
             >
               {currentQuestion.text}
             </motion.p>
@@ -438,7 +459,7 @@ export function ChatClient() {
                     border: "1px solid var(--border)",
                     color: "var(--foreground)",
                   }}
-                  whileTap={{ scale: 0.98 }}
+                  whileTap={{ scale: 0.96 }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.borderColor = "var(--sage)";
                     e.currentTarget.style.background = "var(--secondary)";
@@ -451,6 +472,21 @@ export function ChatClient() {
                   {option.text}
                 </motion.button>
               ))}
+              <motion.button
+                variants={optionVariants}
+                type="button"
+                disabled={loading}
+                onClick={skipQuestion}
+                className="text-base text-left px-5 py-3.5 rounded-xl transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-default"
+                style={{
+                  background: "var(--beige)",
+                  border: "1px solid var(--border)",
+                  color: "var(--muted-foreground)",
+                }}
+                whileTap={{ scale: 0.96 }}
+              >
+                Prefiero no responder
+              </motion.button>
             </div>
           </motion.div>
         ) : null}
@@ -584,7 +620,7 @@ export function ChatClient() {
               }}
               onFocus={(e) => { e.currentTarget.style.borderColor = "var(--primary)"; e.currentTarget.style.boxShadow = "0 0 0 3px rgba(29, 67, 57, 0.12)"; }}
               onBlur={(e) => { e.currentTarget.style.borderColor = "var(--border)"; e.currentTarget.style.boxShadow = "none"; }}
-              placeholder="Escribe tu nombre aquí..."
+              placeholder="Escribe tu nombre o seudónimo aquí..."
               value={inputMessage}
               onChange={(event) => setInputMessage(event.target.value)}
               onKeyDown={(event) => event.key === "Enter" && sendMessage()}

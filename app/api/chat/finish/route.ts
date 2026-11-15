@@ -33,6 +33,7 @@ export async function POST(request: Request) {
       secondaryPlanTitle: resolvedPlan.secondaryPlan?.title,
       decision: decisionDetails,
       scores,
+      questionAttribution: scores[0].questionAttribution,
     });
 
     const updated = await prisma.recommendation.update({
