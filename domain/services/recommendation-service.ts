@@ -92,7 +92,7 @@ export async function buildSessionRecommendation(sessionId: string) {
           title: resolvedPlan.secondaryPlan.title,
           description: resolvedPlan.secondaryPlan.description,
           pdf_url: resolvedPlan.secondaryPlan.pdfUrl,
-          category_id: resolvedPlan.secondaryPlan.categoryId,
+          category_id: resolvedPlan.secondaryPlan.categoryId ?? decisionDetails.primaryCategoryId,
         }
       : null,
     question_attribution: top1.questionAttribution,
@@ -112,7 +112,7 @@ export async function buildSessionRecommendation(sessionId: string) {
   const recommendation = await prisma.recommendation.upsert({
     where: { sessionId },
     update: {
-      categoryId: resolvedPlan.primaryPlan.categoryId,
+      categoryId: resolvedPlan.primaryPlan.categoryId ?? decisionDetails.primaryCategoryId,
       spiritualPlanId: resolvedPlan.primaryPlan.id,
       scoresJson,
       aiFeedback: "Pendiente de IA",
@@ -120,7 +120,7 @@ export async function buildSessionRecommendation(sessionId: string) {
     create: {
       code,
       sessionId,
-      categoryId: resolvedPlan.primaryPlan.categoryId,
+      categoryId: resolvedPlan.primaryPlan.categoryId ?? decisionDetails.primaryCategoryId,
       spiritualPlanId: resolvedPlan.primaryPlan.id,
       scoresJson,
       aiFeedback: "Pendiente de IA",

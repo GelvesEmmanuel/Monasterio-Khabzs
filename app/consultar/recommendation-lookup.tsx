@@ -34,6 +34,10 @@ export function RecommendationLookup() {
       const response = await fetch(`/api/recomendaciones/${encodeURIComponent(normalizedCode)}`, {
         cache: "no-store",
       });
+      if (!response.headers.get("content-type")?.includes("application/json")) {
+        throw new Error("No fue posible consultar el código. Intenta nuevamente más tarde.");
+      }
+
       const body = (await response.json()) as RecommendationResult | { error?: string };
 
       if (!response.ok) {

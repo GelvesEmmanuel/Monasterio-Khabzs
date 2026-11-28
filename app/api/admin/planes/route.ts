@@ -37,17 +37,24 @@ export async function POST(request: Request) {
   const body = await readJsonBody<SpiritualPlanPayload>(request);
   const description = typeof body?.description === "string" ? body.description.trim() : "";
   const categoryId = Number(body?.categoryId);
+  const isMaintenancePlan = body?.categoryId === null;
   const title = typeof body?.title === "string" ? body.title.trim() : "";
   const pdfUrl = typeof body?.pdfUrl === "string" ? body.pdfUrl.trim() : "";
   const coverImage = typeof body?.coverImage === "string" ? body.coverImage.trim() : "";
 
-  if (!title || !pdfUrl || !Number.isInteger(categoryId) || categoryId <= 0) {
+  if (
+    !title ||
+    !pdfUrl ||
+    (!isMaintenancePlan && (!Number.isInteger(categoryId) || categoryId <= 0))
+  ) {
     return jsonError("title, pdfUrl y categoryId son obligatorios", 400);
   }
 
-  const category = await prisma.category.findUnique({ where: { id: categoryId } });
+  const category = isMaintenancePlan
+    ? null
+    : await prisma.category.findUnique({ where: { id: categoryId } });
 
-  if (!category) {
+  if (!isMaintenancePlan && !category) {
     return jsonError("categoria no encontrada", 404);
   }
 
@@ -56,7 +63,7 @@ export async function POST(request: Request) {
     data: {
       title,
       description: description || null,
-      categoryId,
+      categoryId: isMaintenancePlan ? null : categoryId,
       pdfUrl,
       coverImage: coverImage || null,
     },

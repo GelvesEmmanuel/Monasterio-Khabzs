@@ -41,24 +41,31 @@ export async function PUT(request: Request, context: IdRouteContext) {
   const body = await readJsonBody<SpiritualPlanPayload>(request);
   const description = typeof body?.description === "string" ? body.description.trim() : "";
   const categoryId = Number(body?.categoryId);
+  const isMaintenancePlan = body?.categoryId === null;
   const title = typeof body?.title === "string" ? body.title.trim() : "";
   const pdfUrl = typeof body?.pdfUrl === "string" ? body.pdfUrl.trim() : "";
   const coverImage = typeof body?.coverImage === "string" ? body.coverImage.trim() : "";
 
-  if (!title || !pdfUrl || !Number.isInteger(categoryId) || categoryId <= 0) {
+  if (
+    !title ||
+    !pdfUrl ||
+    (!isMaintenancePlan && (!Number.isInteger(categoryId) || categoryId <= 0))
+  ) {
     return jsonError("title, pdfUrl y categoryId son obligatorios", 400);
   }
 
   const [existingPlan, category] = await Promise.all([
     prisma.spiritualPlan.findUnique({ where: { id } }),
-    prisma.category.findUnique({ where: { id: categoryId } }),
+    isMaintenancePlan
+      ? Promise.resolve(null)
+      : prisma.category.findUnique({ where: { id: categoryId } }),
   ]);
 
   if (!existingPlan) {
     return jsonError("plan no encontrado", 404);
   }
 
-  if (!category) {
+  if (!isMaintenancePlan && !category) {
     return jsonError("categoria no encontrada", 404);
   }
 
@@ -67,7 +74,7 @@ export async function PUT(request: Request, context: IdRouteContext) {
     data: {
       title,
       description: description || null,
-      categoryId,
+      categoryId: isMaintenancePlan ? null : categoryId,
       pdfUrl,
       coverImage: coverImage || null,
     },

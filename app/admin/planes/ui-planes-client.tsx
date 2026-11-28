@@ -64,12 +64,17 @@ export function PlansClient({ initialCategories, initialPlans }: PlansClientProp
     const payload: SpiritualPlanPayload = {
       title: form.title.trim(),
       description: form.description.trim() || undefined,
-      categoryId: Number(form.categoryId),
+      categoryId: form.categoryId === "maintenance" ? null : Number(form.categoryId),
       pdfUrl: form.pdfUrl.trim(),
       coverImage: form.coverImage.trim() || undefined,
     };
 
-    if (!payload.title || !payload.pdfUrl || !Number.isInteger(payload.categoryId) || payload.categoryId <= 0) {
+    if (
+      !payload.title ||
+      !payload.pdfUrl ||
+      (payload.categoryId !== null &&
+        (!Number.isInteger(payload.categoryId) || payload.categoryId <= 0))
+    ) {
       setError("title, pdfUrl y categoryId son obligatorios");
       setSaving(false);
       return;
@@ -109,7 +114,7 @@ export function PlansClient({ initialCategories, initialPlans }: PlansClientProp
     setForm({
       title: plan.title,
       description: plan.description ?? "",
-      categoryId: String(plan.categoryId),
+      categoryId: plan.categoryId === null ? "maintenance" : String(plan.categoryId),
       pdfUrl: plan.pdfUrl,
       coverImage: plan.coverImage ?? "",
     });
@@ -154,7 +159,9 @@ export function PlansClient({ initialCategories, initialPlans }: PlansClientProp
           </button>
         ) : null}
       </div>
-      <p style={{ color: "var(--text-secondary)" }}>Crea, edita y elimina planes espirituales por categoria.</p>
+      <p style={{ color: "var(--text-secondary)" }}>
+        Crea planes espirituales por categoria o un plan de mantenimiento sin categoria.
+      </p>
 
       {showForm || editingPlanId ? (
       <form onSubmit={onSubmit} className="admin-card space-y-4 p-6">
@@ -164,9 +171,9 @@ export function PlansClient({ initialCategories, initialPlans }: PlansClientProp
           className="admin-input w-full px-4 py-3"
           value={form.categoryId}
           onChange={(event) => setForm((prev) => ({ ...prev, categoryId: event.target.value }))}
-          disabled={!hasCategories}
         >
           <option value="">Selecciona una categoria</option>
+          <option value="maintenance">Plan de mantenimiento (sin categoria)</option>
           {categories.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}
@@ -205,7 +212,7 @@ export function PlansClient({ initialCategories, initialPlans }: PlansClientProp
         <div className="flex gap-2">
           <button
             type="submit"
-            disabled={saving || !hasCategories}
+            disabled={saving || (!hasCategories && form.categoryId !== "maintenance")}
             className="admin-btn-primary px-5 py-2 text-sm font-medium disabled:opacity-60"
           >
             {saving ? "Guardando..." : editingPlanId ? "Actualizar" : "Crear"}
@@ -235,7 +242,9 @@ export function PlansClient({ initialCategories, initialPlans }: PlansClientProp
           </button>
         </div>
 
-        {!hasCategories ? <p className="text-sm text-amber-700">Primero debes crear al menos una categoria.</p> : null}
+        {!hasCategories && form.categoryId !== "maintenance" ? (
+          <p className="text-sm text-amber-700">Primero debes crear al menos una categoria.</p>
+        ) : null}
       </form>
       ) : null}
 
@@ -289,7 +298,9 @@ export function PlansClient({ initialCategories, initialPlans }: PlansClientProp
                 <tr key={plan.id}>
                   <td className="px-4 py-3 text-sm text-neutral-700">{plan.id}</td>
                   <td className="px-4 py-3 text-sm font-medium text-neutral-900">{plan.title}</td>
-                  <td className="px-4 py-3 text-sm text-neutral-700">{plan.category.name}</td>
+                  <td className="px-4 py-3 text-sm text-neutral-700">
+                    {plan.category?.name ?? "Plan de mantenimiento"}
+                  </td>
                   <td className="px-4 py-3 text-sm text-neutral-700">
                     <a href={plan.pdfUrl} target="_blank" rel="noreferrer" className="text-blue-700 underline">
                       Ver PDF

@@ -1,0 +1,44 @@
+// mejora para obtener un feedback de como esta funcionando el sistema de rocomendacion.
+// el obgetiuvo e spoder preguntar al usuario despues de la repuesta de la reocmendacion , en una preguntra con respuestas cerradas
+Qué tan acorde sientes que es este plan con tu momento actual?
+
+Opciones sugeridas (fáciles de mapear a un valor numérico o etiqueta en el backend):
+
+Muy acorde — Refleja bien lo que estoy viviendo y me resulta útil (score = 4 / VERY_ALIGNED)
+
+Algo acorde — Tiene partes que encajan, aunque otras no tanto (score = 3 / SOMEWHAT_ALIGNED)
+
+Poco acorde — No conecta mucho con lo que necesito ahora (score = 2 / LOW_ALIGNMENT)
+
+Nada acorde — No refleja mi situación actual (score = 1 / NOT_ALIGNED)
+
+//y mostrar en el panel del administrador estas metricas , paar asi llevar un segumiento de como esta funcionando el algoritmo y poder hacer mejorar a futuro
+
+tareas: 
+//primero debes de crear la tabla donde se guardaran estas metricas, luego agregar la pregunta en el flujo del chat luego de mostrar el plan de reocmendacion
+seria bueno guardar tambien  algunas metricas de los resultados d ela repuesta de la reocmendacion,
+una idea de como puede ser la tabla es esta ---
+model RecommendationFeedback {
+  id               String              @id @default(uuid())
+  recommendationId String              @unique @map("recommendation_id")
+  sessionId        String              @unique @map("session_id")
+
+  alignmentChoice  PlanAlignmentChoice @map("alignment_choice")
+  alignmentScore   Int                 @map("alignment_score") // Ej: 1 a 4 (para promedios y % de acierto)
+  reasonTag        String?             @map("reason_tag") @db.VarChar(100)
+  comment          String?             @db.Text
+
+  recommendation   Recommendation      @relation(fields: [recommendationId], references: [id], onDelete: Cascade)
+  session          Session             @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+
+  @@index([alignmentChoice])
+  @@index([alignmentScore])
+  @@map("recommendation_feedbacks")
+}
+
+// en el panel de administrador co0loca las metricas  con los dtos bien explicados en una nueva pestaña de metricas o seguimiento
+
+po rultimo agrega esta nueva funcionaliad sin modifiar ni dañar los flujos ya existentes de las recomendacions

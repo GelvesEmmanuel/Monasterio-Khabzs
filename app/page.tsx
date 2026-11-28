@@ -52,7 +52,7 @@ export default function Home() {
           className="mb-6 text-xs font-medium uppercase tracking-[0.25em]"
           style={{ color: "#C9A227" }}
         >
-          Acompañamiento espiritual
+          Asistente de Recomendación de Planes
         </p>
 
         {/* Título */}
@@ -63,9 +63,9 @@ export default function Home() {
             color: "var(--primary-dark)",
           }}
         >
-          Un espacio de
+          Un punto de partida
           <br />
-          escucha y reflexión
+          para tu bienestar
         </h1>
 
         {/* Descripción */}
@@ -73,9 +73,7 @@ export default function Home() {
           className="mx-auto mt-8 max-w-xl text-lg leading-relaxed"
           style={{ color: "var(--text-secondary)" }}
         >
-          Aquí encontrarás un acompañante espiritual disponible para
-          escucharte, reflexionar contigo y ofrecerte orientación desde la
-          tradición contemplativa del Monasterio Khabsz.
+          Completa una breve evaluación de auto-observación para conocer qué dimensión de tu vida espiritual requiere mayor atención hoy y obtener una propuesta de prácticas y consejos pensados para acompañarte sin imposiciones
         </p>
 
         {/* Botones */}

@@ -51,7 +51,7 @@ export default function Navbar({
                 color: "var(--primary-dark)",
               }}
             >
-              Acompañamiento Espiritual
+              Asistente de Recomendación de Planes
             </h1>
           </div>
         </Link>

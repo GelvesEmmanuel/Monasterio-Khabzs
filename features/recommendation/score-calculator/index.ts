@@ -44,6 +44,7 @@ export function calculateScores(responses: ResponseOptionWithDetails[]): Categor
       weightedScore: number;
     }[];
   }>();
+  
   const answeredQuestionIds = new Set<number>();
 
   for (const [index, response] of responses.entries()) {

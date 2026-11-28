@@ -34,26 +34,26 @@ model Category {
 }
 
 model Question {
-  id         Int            @id @default(autoincrement())
-  categoryId Int            @map("category_id")
-  text       String         @db.Text
+  id         Int    @id @default(autoincrement())
+  categoryId Int    @map("category_id")
+  text       String @db.Text
   order      Int
-  weight     Float          @default(1.0) // El peso ahora es de la pregunta
+  weight     Float  @default(1.0) // El peso ahora es de la pregunta
 
-  category   Category       @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  options    AnswerOption[]
+  category Category       @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  options  AnswerOption[]
 
   @@index([categoryId])
   @@map("questions")
 }
 
 model AnswerOption {
-  id           Int          @id @default(autoincrement())
-  questionId   Int          @map("question_id")
+  id           Int    @id @default(autoincrement())
+  questionId   Int    @map("question_id")
   text         String
-  ordinalValue Int          @map("ordinal_value") // El 1 a 5 de la escala Likert
+  ordinalValue Int    @map("ordinal_value") // El 1 a 5 de la escala Likert
 
-  question     Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  question     Question       @relation(fields: [questionId], references: [id], onDelete: Cascade)
   UserResponse UserResponse[]
 
   @@index([questionId])
@@ -61,8 +61,8 @@ model AnswerOption {
 }
 
 model SpiritualPlan {
-  id         Int @id @default(autoincrement())
-  categoryId Int @map("category_id")
+  id         Int  @id @default(autoincrement())
+  categoryId Int? @map("category_id")
 
   title       String
   description String? @db.Text
@@ -70,7 +70,7 @@ model SpiritualPlan {
   pdfUrl     String  @map("pdf_url")
   coverImage String? @map("cover_image")
 
-  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
 
   createdAt      DateTime         @default(now()) @map("created_at")
   updatedAt      DateTime         @updatedAt @map("updated_at")
@@ -98,6 +98,7 @@ model Session {
 
   responses      UserResponse[]
   recommendation Recommendation?
+  feedback       RecommendationFeedback?
 
   @@map("sessions")
 }
@@ -119,23 +120,52 @@ model UserResponse {
 }
 
 model Recommendation {
-  id              String        @id @default(uuid())
-  code            String        @unique @map("code")
-  sessionId       String        @unique @map("session_id")
-  categoryId      Int           @map("category_id")
-  spiritualPlanId Int           @map("spiritual_plan_id")
+  id              String @id @default(uuid())
+  code            String @unique @map("code")
+  sessionId       String @unique @map("session_id")
+  categoryId      Int    @map("category_id")
+  spiritualPlanId Int    @map("spiritual_plan_id")
 
-  scoresJson      Json          @map("scores_json")
-  aiFeedback      String        @map("ai_feedback") @db.Text
+  scoresJson Json   @map("scores_json")
+  aiFeedback String @map("ai_feedback") @db.Text
 
-  userRating      Int?          @map("user_rating")
-  userComment     String?       @map("user_comment") @db.Text
+  userRating  Int?    @map("user_rating")
+  userComment String? @map("user_comment") @db.Text
 
-  session         Session       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  category        Category      @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  spiritualPlan   SpiritualPlan @relation(fields: [spiritualPlanId], references: [id], onDelete: Cascade)
+  session       Session                 @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  category      Category                @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  spiritualPlan SpiritualPlan           @relation(fields: [spiritualPlanId], references: [id], onDelete: Cascade)
+  feedback      RecommendationFeedback?
 
-  createdAt       DateTime      @default(now()) @map("created_at")
+  createdAt DateTime @default(now()) @map("created_at")
 
   @@map("recommendations")
+}
+
+enum PlanAlignmentChoice {
+  VERY_ALIGNED
+  SOMEWHAT_ALIGNED
+  LOW_ALIGNMENT
+  NOT_ALIGNED
+}
+
+model RecommendationFeedback {
+  id               String @id @default(uuid())
+  recommendationId String @unique @map("recommendation_id")
+  sessionId        String @unique @map("session_id")
+
+  alignmentChoice PlanAlignmentChoice @map("alignment_choice")
+  alignmentScore  Int                 @map("alignment_score")
+  reasonTag       String?             @map("reason_tag") @db.VarChar(100)
+  comment         String?             @db.Text
+
+  recommendation Recommendation @relation(fields: [recommendationId], references: [id], onDelete: Cascade)
+  session        Session        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([alignmentChoice])
+  @@index([alignmentScore])
+  @@map("recommendation_feedbacks")
 }

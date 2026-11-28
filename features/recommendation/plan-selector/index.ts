@@ -6,7 +6,7 @@ export type SelectedPlanDetails = {
   title: string;
   description: string | null;
   pdfUrl: string;
-  categoryId: number;
+  categoryId: number | null;
 };
 
 export type ResolvedPlanResult = {
@@ -17,6 +17,24 @@ export type ResolvedPlanResult = {
 };
 
 export async function selectPlanByDecision(decision: DecisionResult): Promise<ResolvedPlanResult> {
+  if (decision.type === "PLAN_MANTENIMIENTO_GENERAL") {
+    const maintenancePlan = await prisma.spiritualPlan.findFirst({
+      where: { categoryId: null },
+      orderBy: { id: "asc" },
+    });
+
+    if (!maintenancePlan) {
+      throw new Error("No hay un plan de mantenimiento registrado.");
+    }
+
+    return {
+      decisionType: decision.type,
+      primaryPlan: maintenancePlan,
+      secondaryPlan: null,
+      message: decision.message,
+    };
+  }
+
   const primaryPlan = await prisma.spiritualPlan.findFirst({
     where: { categoryId: decision.primaryCategoryId },
     orderBy: { id: "asc" },

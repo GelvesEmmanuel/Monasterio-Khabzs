@@ -10,6 +10,7 @@ import {
   List,
   MessageCircle,
   Tag,
+  ChartColumn,
 } from "lucide-react";
 
 type AdminLayoutProps = {
@@ -41,6 +42,11 @@ const adminLinks = [
     href: "/admin/planes",
     label: "Planes Espirituales",
     icon: BookOpen,
+  },
+  {
+    href: "/admin/metricas",
+    label: "Métricas",
+    icon: ChartColumn,
   },
 ];
 

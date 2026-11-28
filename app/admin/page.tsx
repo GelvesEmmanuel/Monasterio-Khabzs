@@ -4,6 +4,7 @@ import {
   CircleHelp,
   List,
   BookOpen,
+  ChartColumn,
 } from "lucide-react";
 
 const sections = [
@@ -38,6 +39,14 @@ const sections = [
     href: "/admin/planes",
     icon: BookOpen,
     color: "amber",
+  },
+  {
+    name: "Métricas",
+    description:
+      "Analiza la alineación de las recomendaciones y el seguimiento del rendimiento del sistema.",
+    href: "/admin/metricas",
+    icon: ChartColumn,
+    color: "emerald",
   },
 ];
 

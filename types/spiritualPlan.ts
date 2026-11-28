@@ -2,7 +2,7 @@ import type { CategorySummary } from "./category";
 
 export type SpiritualPlan = {
   id: number;
-  categoryId: number;
+  categoryId: number | null;
 
   title: string;
   description: string | null;
@@ -13,7 +13,7 @@ export type SpiritualPlan = {
   createdAt: string | Date;
   updatedAt: string | Date;
 
-  category: CategorySummary;
+  category: CategorySummary | null;
 };
 
 export type SpiritualPlanSummary = Pick<
@@ -31,7 +31,7 @@ export type SpiritualPlanPayload = {
   title: string;
   description?: string;
 
-  categoryId: number;
+  categoryId: number | null;
 
   pdfUrl: string;
   coverImage?: string;

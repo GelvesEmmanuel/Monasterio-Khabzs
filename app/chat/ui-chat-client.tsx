@@ -23,6 +23,7 @@ type ChatQuestion = {
 };
 
 type FinishResult = {
+  recommendationId: string;
   code: string;
   category: { id: number; name: string };
   plan: { id: number; title: string; description: string | null; pdfUrl: string };
@@ -38,6 +39,40 @@ type Message = {
   text: string;
   isTyping?: boolean;
 };
+
+type AlignmentChoice = "VERY_ALIGNED" | "SOMEWHAT_ALIGNED" | "LOW_ALIGNMENT" | "NOT_ALIGNED";
+
+const alignmentOptions: Array<{
+  choice: AlignmentChoice;
+  score: number;
+  label: string;
+  description: string;
+}> = [
+  {
+    choice: "VERY_ALIGNED",
+    score: 4,
+    label: "Muy acorde",
+    description: "Refleja bien lo que estoy viviendo y me resulta útil",
+  },
+  {
+    choice: "SOMEWHAT_ALIGNED",
+    score: 3,
+    label: "Algo acorde",
+    description: "Tiene partes que encajan, aunque otras no tanto",
+  },
+  {
+    choice: "LOW_ALIGNMENT",
+    score: 2,
+    label: "Poco acorde",
+    description: "No conecta mucho con lo que necesito ahora",
+  },
+  {
+    choice: "NOT_ALIGNED",
+    score: 1,
+    label: "Nada acorde",
+    description: "No refleja mi situación actual",
+  },
+];
 
 const messageVariants: Variants = {
   hidden: { opacity: 0, y: 16 },
@@ -142,11 +177,14 @@ export function ChatClient() {
   const [loading, setLoading] = useState(false);
   const [typing, setTyping] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [feedbackChoice, setFeedbackChoice] = useState<AlignmentChoice | null>(null);
+  const [feedbackSaved, setFeedbackSaved] = useState(false);
+  const [feedbackLoading, setFeedbackLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "welcome",
       role: "assistant",
-      text: "Hola, soy tu guía espiritual. Este sistema hará algunas preguntas para identificar tus intereses y necesidades de orientación espiritual. Según tus respuestas, el motor analizará las categorías asociadas y generará una recomendación orientativa. Las recomendaciones no representan un diagnóstico ni una evaluación definitiva y puedes usar un nombre o seudónimo si lo prefieres.",
+      text: "Hola, soy tu guía espiritual. Este sistema hará algunas preguntas para identificar tus intereses y necesidades de orientación espiritual. Según tus respuestas, el motor analizará las categorías asociadas y generará una recomendación orientativa. Las recomendaciones no representan un diagnóstico ni una evaluación definitiva y Para empezar escribe un nombre o seudonimo si lo prefieres",
     },
   ]);
   const [lastScrolledMessageId, setLastScrolledMessageId] = useState<string | null>(null);
@@ -307,6 +345,41 @@ export function ChatClient() {
     }
   }
 
+  async function submitFeedback(choice: AlignmentChoice) {
+    if (!result || !sessionId || feedbackSaved || feedbackLoading) return;
+
+    const selectedOption = alignmentOptions.find((option) => option.choice === choice);
+    if (!selectedOption) return;
+
+    setFeedbackLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/chat/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId,
+          recommendationId: result.recommendationId,
+          alignmentChoice: choice,
+          alignmentScore: selectedOption.score,
+        }),
+      });
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(body?.error ?? "No fue posible guardar tu respuesta");
+      }
+
+      setFeedbackChoice(choice);
+      setFeedbackSaved(true);
+    } catch (feedbackError) {
+      setError(feedbackError instanceof Error ? feedbackError.message : "No fue posible guardar tu respuesta");
+    } finally {
+      setFeedbackLoading(false);
+    }
+  }
+
   function sendMessage() {
     if (loading) return;
     if (!sessionId) {
@@ -329,7 +402,7 @@ export function ChatClient() {
             <Leaf className="h-5 w-5 text-white" />
           </div>
           <div>
-            <p className="text-base font-semibold text-white">Guía Espiritual</p>
+            <p className="text-base font-semibold text-white">Asistente de Recomendación de Planes</p>
             <p className="text-xs" style={{ color: "rgba(255,255,255,0.7)" }}>Monasterio Khabsz</p>
           </div>
           <div className="flex items-center gap-1.5 ml-2">
@@ -602,6 +675,54 @@ export function ChatClient() {
                   </div>
                 );
               })}
+            </motion.div>
+
+            <motion.div
+              variants={resultSectionVariants}
+              className="rounded-xl p-5 space-y-3"
+              style={{ border: "1px solid var(--border)", background: "var(--cream)" }}
+            >
+              <div>
+                <p className="text-sm font-semibold" style={{ color: "var(--primary)" }}>
+                  ¿Qué tan acorde sientes que es este plan con tu momento actual?
+                </p>
+                <p className="mt-1 text-xs" style={{ color: "var(--muted-foreground)" }}>
+                  Tu respuesta nos ayuda a mejorar las recomendaciones futuras.
+                </p>
+              </div>
+
+              {feedbackSaved ? (
+                <p
+                  className="rounded-lg px-4 py-3 text-sm text-center"
+                  style={{ background: "var(--secondary)", color: "var(--primary)" }}
+                >
+                  Gracias, tu valoración fue registrada.
+                </p>
+              ) : (
+                <div className="grid gap-2">
+                  {alignmentOptions.map((option) => (
+                    <motion.button
+                      key={option.choice}
+                      type="button"
+                      disabled={feedbackLoading}
+                      onClick={() => submitFeedback(option.choice)}
+                      className="w-full rounded-xl px-4 py-3 text-left transition-colors disabled:opacity-50"
+                      style={{
+                        border: "1px solid var(--border)",
+                        background:
+                          feedbackChoice === option.choice ? "var(--secondary)" : "#fff",
+                        color: "var(--foreground)",
+                      }}
+                      whileTap={{ scale: 0.98 }}
+                    >
+                      <span className="block text-sm font-semibold">{option.label}</span>
+                      <span className="block text-xs" style={{ color: "var(--muted-foreground)" }}>
+                        {option.description}
+                      </span>
+                    </motion.button>
+                  ))}
+                </div>
+              )}
             </motion.div>
           </motion.div>
         ) : null}
