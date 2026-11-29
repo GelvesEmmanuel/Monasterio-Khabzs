@@ -95,11 +95,11 @@ export default async function AdminMetricasPage() {
 
   return (
     <section className="space-y-8">
-      <div className="admin-card p-8">
+      <div className="admin-card p-5 sm:p-8">
         <p className="text-sm" style={{ color: "var(--gold)" }}>
           SEGUIMIENTO DEL ALGORITMO
         </p>
-        <h1 className="mt-2 text-3xl font-semibold">Métricas de recomendaciones</h1>
+        <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">Métricas de recomendaciones</h1>
         <p className="mt-2 text-sm" style={{ color: "var(--text-secondary)" }}>
           Visualiza cómo perciben las personas la utilidad y alineación de los planes
           recomendados. Los resultados se calculan a partir de las valoraciones cerradas
@@ -124,7 +124,7 @@ export default async function AdminMetricasPage() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <div className="admin-card p-6">
+        <div className="admin-card min-w-0 p-4 sm:p-6">
           <h2 className="text-xl font-semibold">Distribución de alineación</h2>
           <div className="mt-5 space-y-4">
             {(
@@ -163,7 +163,7 @@ export default async function AdminMetricasPage() {
           </div>
         </div>
 
-        <div className="admin-card p-6">
+        <div className="admin-card min-w-0 p-4 sm:p-6">
           <h2 className="text-xl font-semibold">Cómo interpretar las métricas</h2>
           <ul className="mt-4 space-y-3 text-sm" style={{ color: "var(--text-secondary)" }}>
             <li>

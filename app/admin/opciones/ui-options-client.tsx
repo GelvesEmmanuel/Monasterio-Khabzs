@@ -162,10 +162,10 @@ export function OptionsClient({ initialCategories, initialQuestions, initialOpti
 
   return (
     <section className="space-y-8">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-4xl font-semibold flex"> <List/> Opciones</h1>
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+        <h1 className="flex items-center gap-2 text-2xl font-semibold sm:text-4xl"><List className="h-6 w-6 shrink-0 sm:h-8 sm:w-8" /> Opciones</h1>
         {!showForm && !editingId ? (
-          <button type="button" onClick={() => setShowForm(true)} className="admin-btn-primary px-4 py-2 text-sm font-medium">
+          <button type="button" onClick={() => setShowForm(true)} className="admin-btn-primary min-h-11 px-4 py-2 text-sm font-medium">
             + Agregar
           </button>
         ) : null}
@@ -173,7 +173,7 @@ export function OptionsClient({ initialCategories, initialQuestions, initialOpti
       <p style={{ color: "var(--text-secondary)" }}>Crea, actualiza y elimina opciones del cuestionario.</p>
 
       {showForm || editingId ? (
-      <form onSubmit={onSubmit} className="admin-card space-y-4 p-6">
+      <form onSubmit={onSubmit} className="admin-card space-y-4 p-4 sm:p-6">
         <h2 className="text-2xl font-semibold">{editingId ? "Editar opcion" : "Nueva opcion"}</h2>
 
         <select
@@ -216,7 +216,7 @@ export function OptionsClient({ initialCategories, initialQuestions, initialOpti
           </select>
         </label>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="submit"
             disabled={saving || !hasQuestions}
@@ -255,7 +255,7 @@ export function OptionsClient({ initialCategories, initialQuestions, initialOpti
 
       <div className="admin-card p-6">
         <label className="mb-2 block text-sm font-medium text-neutral-700">Filtrar opciones</label>
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <select
             className="admin-input w-full px-4 py-3"
             value={filterQuestionId}
@@ -283,7 +283,7 @@ export function OptionsClient({ initialCategories, initialQuestions, initialOpti
           <button
             type="button"
             onClick={() => loadOptions(filterQuestionId, filterCategoryId)}
-            className="admin-btn-secondary px-4 py-2 text-sm"
+            className="admin-btn-secondary min-h-11 px-4 py-2 text-sm"
           >
             Aplicar
           </button>
@@ -293,7 +293,8 @@ export function OptionsClient({ initialCategories, initialQuestions, initialOpti
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
       <div className="admin-card overflow-hidden">
-        <table className="admin-table min-w-full divide-y" style={{ borderColor: "var(--border)" }}>
+        <div className="overflow-x-auto">
+        <table className="admin-table divide-y" style={{ borderColor: "var(--border)" }}>
           <thead style={{ background: "var(--background-secondary)" }}>
             <tr>
               <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-neutral-600">ID</th>
@@ -346,6 +347,7 @@ export function OptionsClient({ initialCategories, initialQuestions, initialOpti
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </section>
   );

@@ -13,7 +13,7 @@ export default function Home() {
     <> 
     <Navbar />
     <main
-      className="flex min-h-screen items-center justify-center px-6 py-12"
+      className="flex min-h-screen items-center justify-center px-4 py-8 sm:px-6 sm:py-12"
       style={{ background: "var(--background)" }}
     >
         <div className="absolute right-8 top-8">
@@ -21,7 +21,7 @@ export default function Home() {
   </div>
 
       <section
-        className="w-full max-w-3xl rounded-[32px] border p-11 text-center shadow-sm"
+        className="w-full max-w-3xl rounded-3xl border p-5 text-center shadow-sm sm:rounded-[32px] sm:p-8 lg:p-11"
         style={{
           background: "var(--surface)",
           borderColor: "var(--border)",
@@ -57,7 +57,7 @@ export default function Home() {
 
         {/* Título */}
         <h1
-          className="mx-auto max-w-2xl text-5xl leading-tight"
+          className="mx-auto max-w-2xl text-3xl leading-tight sm:text-5xl"
           style={{
             fontFamily: "var(--font-serif)",
             color: "var(--primary-dark)",
@@ -70,7 +70,7 @@ export default function Home() {
 
         {/* Descripción */}
         <p
-          className="mx-auto mt-8 max-w-xl text-lg leading-relaxed"
+          className="mx-auto mt-6 max-w-xl text-base leading-relaxed sm:mt-8 sm:text-lg"
           style={{ color: "var(--text-secondary)" }}
         >
           Completa una breve evaluación de auto-observación para conocer qué dimensión de tu vida espiritual requiere mayor atención hoy y obtener una propuesta de prácticas y consejos pensados para acompañarte sin imposiciones
@@ -90,14 +90,14 @@ export default function Home() {
         </div>
 
         {/* Características */}
-        <div className="mt-12 flex justify-center gap-10">
+        <div className="mt-10 flex justify-center gap-6 sm:mt-12 sm:gap-10">
           <div className="flex flex-col items-center">
             <div className="mb-2 rounded-full bg-muted p-3">
               <Leaf size={18} />
             </div>
 
             <span
-              className="text-sm"
+              className="text-xs sm:text-sm"
               style={{ color: "var(--text-secondary)" }}
             >
               Confidencial
@@ -110,7 +110,7 @@ export default function Home() {
             </div>
 
             <span
-              className="text-sm"
+              className="text-xs sm:text-sm"
               style={{ color: "var(--text-secondary)" }}
             >
               Espiritual
@@ -123,7 +123,7 @@ export default function Home() {
             </div>
 
             <span
-              className="text-sm"
+              className="text-xs sm:text-sm"
               style={{ color: "var(--text-secondary)" }}
             >
               Cercano

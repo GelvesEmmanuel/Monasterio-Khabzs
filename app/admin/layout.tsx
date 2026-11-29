@@ -64,7 +64,7 @@ export default async function AdminLayout({
           background: "var(--surface)",
         }}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 p-3 sm:px-6 sm:py-4 lg:flex-row lg:items-center lg:justify-between">
           {/* Logo */}
           <div className="flex items-center gap-3">
             <div
@@ -96,7 +96,7 @@ export default async function AdminLayout({
           </div>
 
           {/* Navegación */}
-          <nav className="flex items-center gap-2">
+          <nav aria-label="Secciones de administración" className="flex w-full items-center gap-2 overflow-x-auto pb-1 lg:w-auto lg:pb-0">
             {adminLinks.map((link) => {
               const Icon = link.icon;
 
@@ -104,7 +104,7 @@ export default async function AdminLayout({
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="admin-btn-secondary flex items-center gap-2 px-4 py-2 text-sm"
+                  className="admin-btn-secondary flex min-h-10 shrink-0 items-center gap-2 px-3 py-2 text-xs sm:text-sm"
                 >
                   <Icon size={16} />
                   {link.label}
@@ -114,10 +114,10 @@ export default async function AdminLayout({
           </nav>
 
           {/* Acciones */}
-          <div className="flex items-center gap-3">
+          <div className="flex w-full items-center justify-between gap-2 lg:w-auto lg:justify-end">
             <Link
               href="/"
-              className="admin-btn-primary flex items-center gap-2 px-4 py-2 text-sm font-medium"
+              className="admin-btn-primary flex min-h-10 items-center gap-2 px-3 py-2 text-xs font-medium sm:text-sm"
             >
               <MessageCircle size={16} />
               Ir al chat
@@ -128,7 +128,7 @@ export default async function AdminLayout({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl px-6 py-10">
+      <main className="mx-auto w-full min-w-0 max-w-7xl px-3 py-6 sm:px-6 sm:py-10">
         {children}
       </main>
     </div>

@@ -18,15 +18,15 @@ export default function Navbar({
         borderColor: "var(--border)",
       }}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-8">
+      <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-6 lg:px-8">
         
         {/* Logo */}
         <Link
           href="/"
-          className="flex items-center gap-4"
+          className="flex min-w-0 items-center gap-2 sm:gap-3"
         >
           <div
-            className="flex h-10 w-10 items-center justify-center rounded-full"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full sm:h-10 sm:w-10"
             style={{
               background: "var(--primary)",
             }}
@@ -34,9 +34,9 @@ export default function Navbar({
             <Leaf className="h-5 w-5 text-white" />
           </div>
 
-          <div>
+          <div className="min-w-0">
             <p
-              className="text-xs font-medium uppercase tracking-[0.15em]"
+              className="text-[10px] font-medium uppercase tracking-[0.12em] sm:text-xs sm:tracking-[0.15em]"
               style={{
                 color: "#C9A227",
               }}
@@ -45,7 +45,7 @@ export default function Navbar({
             </p>
 
             <h1
-              className="text-xl leading-none"
+              className="hidden text-lg leading-tight lg:block xl:text-xl"
               style={{
                 fontFamily: "var(--font-serif)",
                 color: "var(--primary-dark)",
@@ -57,31 +57,35 @@ export default function Navbar({
         </Link>
 
         {/* Acciones */}
-        <div className="flex items-center gap-3">
+        <nav aria-label="Navegación principal" className="flex shrink-0 items-center gap-1 sm:gap-2">
           <Link
             href="/consultar"
-            className="admin-btn-secondary flex items-center gap-2 px-4 py-2 text-sm"
+            aria-label="Consultar código"
+            className="admin-btn-secondary flex min-h-10 items-center justify-center gap-2 px-2.5 py-2 text-xs sm:px-3 sm:text-sm lg:px-4"
           >
             <Search size={16} />
-            Consultar código
+            <span className="hidden sm:inline">Consultar código</span>
           </Link>
           {showAdmin && (
             <Link
               href="/admin"
-              className="admin-btn-secondary flex items-center gap-2 px-4 py-2 text-sm"
+              prefetch={false}
+              aria-label="Panel de administración"
+              className="admin-btn-secondary flex min-h-10 items-center justify-center gap-2 px-2.5 py-2 text-xs sm:px-3 sm:text-sm lg:px-4"
             >
               <LayoutDashboard size={16} />
-              Panel Admin
+              <span className="hidden sm:inline">Panel Admin</span>
             </Link>
           )}
           <Link
             href="/"
-            className="admin-btn-primary flex items-center gap-2 px-4 py-2 text-sm"
+            aria-label="Inicio"
+            className="admin-btn-primary flex min-h-10 items-center justify-center gap-2 px-2.5 py-2 text-xs sm:px-3 sm:text-sm lg:px-4"
           >
             <Home size={16} />
-            Inicio
+            <span className="hidden sm:inline">Inicio</span>
           </Link>
-        </div>
+        </nav>
       </div>
     </header>
   );

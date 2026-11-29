@@ -394,18 +394,18 @@ export function ChatClient() {
   const scores = result?.scores ?? [];
 
   return (
-    <div className="flex w-full mx-auto flex-col overflow-hidden rounded-3xl chat-card-shadow" style={{ background: "var(--cream)", border: "1px solid var(--border)" }}>
+    <div className="mx-auto flex w-full min-w-0 flex-col overflow-hidden rounded-2xl chat-card-shadow sm:rounded-3xl" style={{ background: "var(--cream)", border: "1px solid var(--border)" }}>
       {/* Header */}
-      <div className="px-3 py-3 flex items-center justify-between" style={{ background: "var(--primary)" }}>
-        <div className="flex items-center gap-3">
+    <div className="flex items-center justify-between gap-2 px-3 py-3 sm:px-4" style={{ background: "var(--primary)" }}>
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <div className="flex items-center justify-center h-9 w-9 rounded-full" style={{ background: "rgba(255,255,255,0.12)" }}>
             <Leaf className="h-5 w-5 text-white" />
           </div>
-          <div>
-            <p className="text-base font-semibold text-white">Asistente de Recomendación de Planes</p>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold leading-snug text-white sm:text-base">Asistente de Recomendación de Planes</p>
             <p className="text-xs" style={{ color: "rgba(255,255,255,0.7)" }}>Monasterio Khabsz</p>
           </div>
-          <div className="flex items-center gap-1.5 ml-2">
+        <div className="ml-2 hidden items-center gap-1.5 sm:flex">
             <motion.span
               className="h-2.5 w-2.5 rounded-full"
               style={{ background: "var(--success)" }}
@@ -415,7 +415,7 @@ export function ChatClient() {
             <span className="text-xs" style={{ color: "rgba(255,255,255,0.85)" }}>Disponible ahora</span>
           </div>
         </div>
-        <MessageSquareMore className="h-6 w-6" style={{ color: "rgba(255,255,255,0.6)" }} />
+        <MessageSquareMore className="hidden h-6 w-6 shrink-0 sm:block" style={{ color: "rgba(255,255,255,0.6)" }} />
       </div>
 
       {/* Progress bar */}
@@ -426,7 +426,7 @@ export function ChatClient() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="px-6 pt-4 pb-2 overflow-hidden"
+            className="overflow-hidden px-3 pb-2 pt-4 sm:px-6"
             style={{ background: "var(--cream)" }}
           >
             <div className="flex items-center gap-3">
@@ -443,8 +443,8 @@ export function ChatClient() {
 
       {/* Chat messages */}
       <div
-        className="flex flex-col gap-5 overflow-y-auto px-6 py-7"
-        style={{ minHeight: 0, maxHeight: "65vh", background: "var(--cream)" }}
+        className="chat-messages flex flex-col gap-5 overflow-y-auto px-3 py-4 sm:px-6 sm:py-7"
+        style={{ background: "var(--cream)" }}
       >
         <AnimatePresence initial={false}>
           {messages.map((message) => (
@@ -456,7 +456,7 @@ export function ChatClient() {
               initial="hidden"
               animate="visible"
               exit="exit"
-              className={`flex gap-3 ${message.role === "assistant" ? "justify-start" : "justify-end"}`}
+              className={`flex min-w-0 gap-3 ${message.role === "assistant" ? "justify-start" : "justify-end"}`}
             >
               {message.role === "assistant" ? (
                 <motion.div
@@ -470,7 +470,7 @@ export function ChatClient() {
                 </motion.div>
               ) : null}
               <div
-                className="px-5 py-4 max-w-[85%] leading-relaxed"
+                className={`min-w-0 px-3 py-3 leading-relaxed sm:px-5 sm:py-4 ${message.role === "assistant" ? "max-w-[calc(100%-2.75rem)]" : "max-w-[90%]"} sm:max-w-[85%]`}
                 style={{
                   borderRadius: message.role === "assistant" ? "1.25rem 1.25rem 1.25rem 0.25rem" : "1.25rem 1.25rem 0.25rem 1.25rem",
                   background: message.role === "assistant" ? "var(--beige)" : "var(--primary)",
@@ -478,7 +478,7 @@ export function ChatClient() {
                   color: message.role === "user" ? "var(--cream)" : "var(--foreground)",
                 }}
               >
-                <p className="text-sm leading-relaxed" style={{ textWrap: "pretty", color: "inherit" }}>
+                <p className="text-sm leading-relaxed" style={{ textWrap: "pretty", overflowWrap: "anywhere", color: "inherit" }}>
                   {message.isTyping ? (
                     <TypewriterText text={message.text} speed={25} />
                   ) : (
@@ -508,8 +508,7 @@ export function ChatClient() {
             variants={{
               visible: { transition: { staggerChildren: 0.08 } },
             }}
-            className="space-y-2 mt-2"
-            style={{ marginLeft: "2.75rem" }}
+            className="mt-2 ml-0 space-y-2 sm:ml-11"
           >
             <motion.p
               variants={optionVariants}
@@ -526,7 +525,7 @@ export function ChatClient() {
                   type="button"
                   disabled={loading}
                   onClick={() => selectOption(option)}
-                  className="text-base text-left px-5 py-3.5 rounded-xl transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-default"
+                  className="min-h-11 cursor-pointer rounded-xl px-4 py-3.5 text-left text-base transition-colors duration-150 disabled:cursor-default disabled:opacity-50 sm:px-5"
                   style={{
                     background: "var(--cream)",
                     border: "1px solid var(--border)",
@@ -550,7 +549,7 @@ export function ChatClient() {
                 type="button"
                 disabled={loading}
                 onClick={skipQuestion}
-                className="text-base text-left px-5 py-3.5 rounded-xl transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-default"
+                className="min-h-11 cursor-pointer rounded-xl px-4 py-3.5 text-left text-base transition-colors duration-150 disabled:cursor-default disabled:opacity-50 sm:px-5"
                 style={{
                   background: "var(--beige)",
                   border: "1px solid var(--border)",
@@ -573,7 +572,7 @@ export function ChatClient() {
             variants={{
               visible: { transition: { staggerChildren: 0.1 } },
             }}
-            className="space-y-5 p-6 rounded-2xl"
+            className="min-w-0 space-y-5 rounded-2xl p-4 sm:p-6"
             style={{
               background: "linear-gradient(135deg, var(--cream) 0%, var(--beige) 100%)",
               border: "1px solid var(--border)",
@@ -611,7 +610,7 @@ export function ChatClient() {
                 href={result.plan.pdfUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block text-center px-6 py-2.5 text-sm font-medium rounded-full transition-all duration-150"
+                className="inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 text-center text-sm font-medium transition-colors duration-150 sm:px-6"
                 style={{ background: "var(--primary)", color: "var(--cream)" }}
                 onMouseEnter={(e) => { e.currentTarget.style.background = "color-mix(in srgb, var(--primary) 85%, white)"; }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = "var(--primary)"; }}
@@ -632,7 +631,7 @@ export function ChatClient() {
                     href={result.secondaryPlan.pdfUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-block text-center px-6 py-2.5 text-sm font-medium rounded-full transition-all duration-150"
+                    className="inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 text-center text-sm font-medium transition-colors duration-150 sm:px-6"
                     style={{ background: "var(--primary)", color: "var(--cream)" }}
                   >
                     Ver plan complementario
@@ -643,7 +642,7 @@ export function ChatClient() {
 
             <motion.div
               variants={resultSectionVariants}
-              className="rounded-xl p-5 text-center"
+              className="rounded-xl p-4 text-center sm:p-5"
               style={{ border: "1px solid var(--border)", background: "var(--beige)" }}
             >
               <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--muted-foreground)" }}>
@@ -679,7 +678,7 @@ export function ChatClient() {
 
             <motion.div
               variants={resultSectionVariants}
-              className="rounded-xl p-5 space-y-3"
+              className="space-y-3 rounded-xl p-4 sm:p-5"
               style={{ border: "1px solid var(--border)", background: "var(--cream)" }}
             >
               <div>
@@ -713,7 +712,7 @@ export function ChatClient() {
                           feedbackChoice === option.choice ? "var(--secondary)" : "#fff",
                         color: "var(--foreground)",
                       }}
-                      whileTap={{ scale: 0.98 }}
+                      whileTap={{ scale: 0.96 }}
                     >
                       <span className="block text-sm font-semibold">{option.label}</span>
                       <span className="block text-xs" style={{ color: "var(--muted-foreground)" }}>
@@ -729,11 +728,11 @@ export function ChatClient() {
       </div>
 
       {/* Bottom input */}
-      <div className="px-6 py-6" style={{ borderTop: "1px solid var(--border)", background: "var(--cream)" }}>
+      <div className="px-3 py-4 sm:px-6 sm:py-6" style={{ borderTop: "1px solid var(--border)", background: "var(--cream)" }}>
         {canStart ? (
           <div className="relative rounded-xl shadow-sm">
             <input
-              className="w-full p-4 pr-14 text-base rounded-xl border outline-none transition-all duration-150"
+              className="min-h-12 w-full rounded-xl border p-3 pr-14 text-base outline-none transition-colors duration-150 sm:p-4 sm:pr-14"
               style={{
                 borderColor: "var(--border)",
                 background: "#fff",

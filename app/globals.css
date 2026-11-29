@@ -128,7 +128,7 @@ h5 {
   background: var(--primary);
   color: #fff;
   border-radius: 999px;
-  transition: all 200ms ease-out;
+  transition: background-color 200ms ease-out, transform 150ms ease-out;
 }
 
 .admin-btn-primary:hover {
@@ -140,11 +140,21 @@ h5 {
   border: 1px solid var(--border);
   color: var(--foreground);
   border-radius: 999px;
-  transition: all 200ms ease-out;
+  transition: background-color 200ms ease-out, border-color 200ms ease-out, transform 150ms ease-out;
 }
 
 .admin-btn-secondary:hover {
   background: var(--muted);
+}
+
+.admin-btn-primary:active,
+.admin-btn-secondary:active {
+  transform: scale(0.96);
+}
+
+.admin-btn-primary:disabled,
+.admin-btn-secondary:disabled {
+  cursor: default;
 }
 
 .admin-input {
@@ -152,6 +162,7 @@ h5 {
   border-radius: 16px;
   background: var(--card);
   color: var(--foreground);
+  min-width: 0;
 }
 
 .admin-input:focus {
@@ -169,10 +180,22 @@ h5 {
   color: var(--foreground);
 }
 
+.admin-table {
+  width: 100%;
+  min-width: 42rem;
+  border-collapse: collapse;
+}
+
+.admin-table th,
+.admin-table td {
+  overflow-wrap: anywhere;
+}
+
 /* ── Chat ────────────────────────────────────────── */
 .chat-container {
   max-width: 52rem;
   margin: 0 auto;
+  width: 100%;
 }
 
 .chat-card-shadow {
@@ -219,7 +242,7 @@ h5 {
   padding: 0.75rem 1rem;
   font-size: 0.875rem;
   text-align: left;
-  transition: all 150ms ease-out;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 150ms ease-out;
   cursor: pointer;
 }
 
@@ -276,6 +299,11 @@ h5 {
   border-radius: 1.25rem;
 }
 
+.chat-messages {
+  min-height: 0;
+  max-height: min(60dvh, 38rem);
+}
+
 .chat-progress-bar {
   height: 0.375rem;
   background: var(--secondary);
@@ -328,4 +356,10 @@ h5 {
   background: linear-gradient(135deg, var(--cream) 0%, var(--beige) 100%);
   border: 1px solid var(--border);
   border-radius: 1.5rem;
+}
+
+@media (max-width: 640px) {
+  .chat-messages {
+    max-height: min(52dvh, 32rem);
+  }
 }

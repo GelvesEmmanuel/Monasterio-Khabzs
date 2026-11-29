@@ -43,8 +43,7 @@ export default function AdminLoginPage() {
         );
       }
 
-      router.push("/admin");
-      router.refresh();
+      router.replace("/admin");
     } catch (submitError) {
       setError(
         submitError instanceof Error
@@ -69,7 +68,7 @@ export default function AdminLoginPage() {
       >
         <form
           onSubmit={onSubmit}
-          className="w-full max-w-md rounded-[28px] border p-8 shadow-2xl"
+          className="w-full max-w-md rounded-3xl border p-5 shadow-2xl sm:rounded-[28px] sm:p-8"
           style={{
             background: "var(--surface)",
             borderColor: "var(--border)",
@@ -107,7 +106,7 @@ export default function AdminLoginPage() {
             </p>
 
             <h1
-              className="text-5xl leading-none"
+              className="text-4xl leading-none sm:text-5xl"
               style={{
                 fontFamily: "var(--font-display)",
                 color: "var(--primary-dark)",

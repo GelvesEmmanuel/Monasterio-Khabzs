@@ -20,17 +20,17 @@ export default function ChatPage() {
         <Navbar />
 
         <section
-          className="min-h-screen px-4 py-8"
+          className="min-h-[calc(100dvh-4rem)] px-3 py-6 sm:px-4 sm:py-8"
           style={{ background: "var(--background)" }}
         >
           <div
-            className="mx-auto max-w-4xl rounded-[32px] border p-6 md:p-8"
+            className="mx-auto max-w-4xl rounded-3xl border p-4 sm:rounded-[32px] sm:p-6 md:p-8"
             style={{
               background: "var(--surface)",
               borderColor: "var(--border)",
             }}
           >
-            <div className="mb-6 flex items-center justify-center gap-3 text-center">
+            <div className="mb-6 flex flex-col items-center justify-center gap-3 text-center sm:flex-row">
               <div
                 className="flex h-12 w-12 items-center justify-center rounded-2xl"
                 style={{ background: "var(--secondary)" }}
@@ -50,7 +50,7 @@ export default function ChatPage() {
                 </p>
 
                 <h1
-                  className="mt-1 text-3xl font-semibold"
+                  className="mt-1 text-2xl font-semibold sm:text-3xl"
                   style={{
                     fontFamily: "var(--font-display)",
                     color: "var(--foreground)",
@@ -63,7 +63,7 @@ export default function ChatPage() {
 
             <div className="grid gap-5 md:grid-cols-2">
               <div
-                className="rounded-2xl border p-5"
+                className="rounded-2xl border p-4 sm:p-5"
                 style={{
                   background: "var(--cream)",
                   borderColor: "var(--border)",
@@ -91,7 +91,7 @@ export default function ChatPage() {
               </div>
 
               <div
-                className="rounded-2xl border p-5"
+                className="rounded-2xl border p-4 sm:p-5"
                 style={{
                   background: "var(--cream)",
                   borderColor: "var(--border)",
@@ -120,7 +120,7 @@ export default function ChatPage() {
             </div>
 
             <div
-              className="mt-6 rounded-2xl border p-5"
+              className="mt-6 rounded-2xl border p-4 sm:p-5"
               style={{
                 background: "var(--beige)",
                 borderColor: "var(--border)",
@@ -150,7 +150,7 @@ export default function ChatPage() {
             </div>
 
             <div
-              className="mt-6 rounded-2xl border p-5"
+              className="mt-6 rounded-2xl border p-4 sm:p-5"
               style={{
                 background: "var(--secondary)",
                 borderColor: "var(--border)",
@@ -168,7 +168,7 @@ export default function ChatPage() {
               <button
                 type="button"
                 onClick={handleConsent}
-                className="inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition-all duration-150"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-medium transition-colors duration-150 sm:px-6"
                 style={{
                   background: "var(--primary)",
                   color: "var(--cream)",
@@ -189,16 +189,16 @@ export default function ChatPage() {
       <Navbar />
 
       <section
-        className="min-h-screen px-1 py-1"
+        className="min-h-[calc(100dvh-4rem)] px-3 py-4 sm:px-4 sm:py-6"
         style={{ background: "var(--background)" }}
       >
-        <div className="chat-container flex flex-col gap-8">
+        <div className="chat-container flex flex-col gap-4 sm:gap-6">
           <div
             className="text-center"
             style={{ padding: "1rem 1.5rem" }}
           >
             <h1
-              className="mt-3 text-3xl font-semibold"
+              className="mt-1 text-2xl font-semibold sm:mt-3 sm:text-3xl"
               style={{
                 fontFamily: "var(--font-display)",
                 color: "var(--foreground)",

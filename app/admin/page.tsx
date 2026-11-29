@@ -53,13 +53,13 @@ const sections = [
 export default function AdminHomePage() {
   return (
     <section className="space-y-8">
-      <div className="admin-card p-8">
+      <div className="admin-card p-5 sm:p-8">
         <p className="text-sm" style={{ color: "var(--gold)" }}>
           PANEL ADMINISTRATIVO
         </p>
-        <h1 className="mt-2 text-4xl font-semibold">Bienvenido al Sistema de
+        <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Bienvenido al Sistema de
         Acompañamiento Espiritual</h1>
-        <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+        <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
           Desde aquí puedes gestionar todos los elementos del proceso de acompañamiento. Cada módulo está diseñado para facilitar una experiencia espiritual auténtica y cercana.
         </p>
       </div>
