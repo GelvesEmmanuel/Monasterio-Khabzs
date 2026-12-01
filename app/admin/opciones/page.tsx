@@ -3,11 +3,11 @@ import { OptionsClient } from "./ui-options-client";
 
 export default async function AdminOptionsPage() {
   const [categories, questions, options] = await Promise.all([
-    prisma.category.findMany({ orderBy: { name: "asc" } }),
-    prisma.question.findMany({
+    prisma.categories.findMany({ orderBy: { name: "asc" } }),
+    prisma.questions.findMany({
       orderBy: [{ order: "asc" }, { id: "desc" }],
       include: {
-        category: {
+        categories: {
           select: {
             id: true,
             name: true,
@@ -16,12 +16,12 @@ export default async function AdminOptionsPage() {
       },
     }),
 
-    prisma.answerOption.findMany({
+    prisma.options.findMany({
       orderBy: [{ id: "desc" }],
       include: {
-        question: {
+        questions: {
           include: {
-            category: {
+            categories: {
               select: {
                 id: true,
                 name: true,
@@ -33,5 +33,21 @@ export default async function AdminOptionsPage() {
     }),
   ]);
 
-  return <OptionsClient initialCategories={categories} initialQuestions={questions} initialOptions={options} />;
+  const mappedQuestions = questions.map((question) => ({
+    ...question,
+    categoryId: question.category_id,
+    category: question.categories,
+  }));
+  const mappedOptions = options.map((option) => ({
+    ...option,
+    ordinalValue: option.ordinal_value,
+    questionId: option.question_id,
+    question: {
+      ...option.questions,
+      categoryId: option.questions.category_id,
+      category: option.questions.categories,
+    },
+  }));
+
+  return <OptionsClient initialCategories={categories} initialQuestions={mappedQuestions} initialOptions={mappedOptions} />;
 }

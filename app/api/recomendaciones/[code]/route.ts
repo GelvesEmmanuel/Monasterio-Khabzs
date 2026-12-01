@@ -14,19 +14,19 @@ export async function GET(_: Request, context: RecommendationRouteContext) {
     return jsonError("El código de recomendación no es válido", 400);
   }
 
-  const recommendation = await prisma.recommendation.findUnique({
+  const recommendation = await prisma.recommendations.findUnique({
     where: { code },
     select: {
       code: true,
-      createdAt: true,
-      category: {
+      created_at: true,
+      categories: {
         select: { id: true, name: true },
       },
-      spiritualPlan: {
-        select: { id: true, title: true, description: true, pdfUrl: true },
+      spiritual_plans: {
+        select: { id: true, title: true, description: true, pdf_url: true },
       },
-      scoresJson: true,
-      aiFeedback: true,
+      scores_json: true,
+      ai_feedback: true,
     },
   });
 

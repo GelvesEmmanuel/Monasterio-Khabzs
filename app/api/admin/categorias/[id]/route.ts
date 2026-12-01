@@ -11,7 +11,7 @@ export async function GET(_: Request, context: IdRouteContext) {
     return jsonError("id invalido", 400);
   }
 
-  const category = await prisma.category.findUnique({ where: { id } });
+  const category = await prisma.categories.findUnique({ where: { id } });
 
   if (!category) {
     return jsonError("categoria no encontrada", 404);
@@ -36,13 +36,13 @@ export async function PUT(request: Request, context: IdRouteContext) {
     return jsonError("name y description son obligatorios", 400);
   }
 
-  const existing = await prisma.category.findUnique({ where: { id } });
+  const existing = await prisma.categories.findUnique({ where: { id } });
 
   if (!existing) {
     return jsonError("categoria no encontrada", 404);
   }
 
-  const category = await prisma.category.update({
+  const category = await prisma.categories.update({
     where: { id },
     data: { name, description },
   });
@@ -58,12 +58,12 @@ export async function DELETE(_: Request, context: IdRouteContext) {
     return jsonError("id invalido", 400);
   }
 
-  const existing = await prisma.category.findUnique({ where: { id } });
+  const existing = await prisma.categories.findUnique({ where: { id } });
 
   if (!existing) {
     return jsonError("categoria no encontrada", 404);
   }
 
-  await prisma.category.delete({ where: { id } });
+  await prisma.categories.delete({ where: { id } });
   return NextResponse.json({ ok: true });
 }

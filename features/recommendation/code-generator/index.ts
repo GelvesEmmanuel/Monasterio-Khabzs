@@ -17,7 +17,7 @@ export async function generateRecommendationCode(): Promise<string> {
     const raw = generateRawCode();
     const code = `${CODE_PREFIX}${raw}`;
 
-    const existing = await prisma.recommendation.findUnique({ where: { code } });
+    const existing = await prisma.recommendations.findUnique({ where: { code } });
     if (!existing) {
       return code;
     }

@@ -17,11 +17,11 @@ export async function POST(request: Request) {
   }
 
   const [session, option] = await Promise.all([
-    prisma.session.findUnique({ where: { id: sessionId } }),
-    prisma.answerOption.findUnique({
+    prisma.sessions.findUnique({ where: { id: sessionId } }),
+    prisma.options.findUnique({
       where: { id: optionId },
       include: {
-        question: {
+        questions: {
           select: {
             id: true,
           },
@@ -42,11 +42,13 @@ export async function POST(request: Request) {
     return jsonError("opcion no encontrada", 404);
   }
 
-  const duplicatedResponse = await prisma.userResponse.findFirst({
+  const duplicatedResponse = await prisma.user_responses.findFirst({
     where: {
-      sessionId,
-      option: {
-        questionId: option.question.id,
+      session_id: sessionId,
+      options: {
+        questions: {
+          id: option.questions.id,
+        },
       },
     },
   });
@@ -55,15 +57,15 @@ export async function POST(request: Request) {
     return jsonError("esta pregunta ya fue respondida en la sesion", 409);
   }
 
-  const userResponse = await prisma.userResponse.create({
+  const userResponse = await prisma.user_responses.create({
     data: {
-      sessionId,
-      optionId,
+      session_id: sessionId,
+      option_id: optionId,
     },
   });
 
   if (session.status === "STARTED") {
-    await prisma.session.update({
+    await prisma.sessions.update({
       where: { id: sessionId },
       data: { status: "IN_PROGRESS" },
     });
@@ -72,6 +74,6 @@ export async function POST(request: Request) {
   return NextResponse.json({
     ok: true,
     responseId: userResponse.id,
-    questionId: option.question.id,
+    questionId: option.questions.id,
   });
 }

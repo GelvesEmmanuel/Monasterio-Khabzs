@@ -11,10 +11,10 @@ export async function GET(_: Request, context: IdRouteContext) {
     return jsonError("id invalido", 400);
   }
 
-  const question = await prisma.question.findUnique({
+  const question = await prisma.questions.findUnique({
     where: { id },
     include: {
-      category: {
+      categories: {
         select: {
           id: true,
           name: true,
@@ -59,8 +59,8 @@ export async function PUT(request: Request, context: IdRouteContext) {
   }
 
   const [existingQuestion, category] = await Promise.all([
-    prisma.question.findUnique({ where: { id } }),
-    prisma.category.findUnique({ where: { id: categoryId } }),
+    prisma.questions.findUnique({ where: { id } }),
+    prisma.categories.findUnique({ where: { id: categoryId } }),
   ]);
 
   if (!existingQuestion) {
@@ -70,15 +70,15 @@ export async function PUT(request: Request, context: IdRouteContext) {
     return jsonError("categoria no encontrada", 404);
   }
 
-  const question = await prisma.question.update({
+  const question = await prisma.questions.update({
     where: { id },
     data: {
       text,
       order,
-      categoryId,
+      category_id: categoryId,
       weight,
     },
-    include: { category: { select: { id: true, name: true } } },
+    include: { categories: { select: { id: true, name: true } } },
   });
 
   return NextResponse.json(question);
@@ -92,12 +92,12 @@ export async function DELETE(_: Request, context: IdRouteContext) {
     return jsonError("id invalido", 400);
   }
 
-  const existing = await prisma.question.findUnique({ where: { id } });
+  const existing = await prisma.questions.findUnique({ where: { id } });
 
   if (!existing) {
     return jsonError("pregunta no encontrada", 404);
   }
 
-  await prisma.question.delete({ where: { id } });
+  await prisma.questions.delete({ where: { id } });
   return NextResponse.json({ ok: true });
 }

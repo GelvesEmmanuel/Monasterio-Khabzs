@@ -32,22 +32,22 @@ export async function POST(request: Request) {
     return jsonError("text, questionId y ordinalValue entre 1 y 5 son obligatorios", 400);
   }
 
-  const question = await prisma.question.findUnique({ where: { id: questionId } });
+  const question = await prisma.questions.findUnique({ where: { id: questionId } });
 
   if (!question) {
     return jsonError("pregunta no encontrada", 404);
   }
 
-  const option = await prisma.answerOption.create({
+  const option = await prisma.options.create({
     data: {
       text,
-      questionId,
-      ordinalValue,
+      question_id: questionId,
+      ordinal_value: ordinalValue,
     },
     include: {
-      question: {
+      questions: {
         include: {
-          category: {
+          categories: {
             select: {
               id: true,
               name: true,

@@ -29,19 +29,19 @@ export async function POST(request: Request) {
     return jsonError("text, order, categoryId y weight entre 1.0 y 5.0 son obligatorios", 400);
   }
 
-  const category = await prisma.category.findUnique({ where: { id: categoryId } });
+  const category = await prisma.categories.findUnique({ where: { id: categoryId } });
   if (!category) {
     return jsonError("categoria no encontrada", 404);
   }
 
-  const question = await prisma.question.create({
+  const question = await prisma.questions.create({
     data: {
       text,
       order,
-      categoryId,
+      category_id: categoryId,
       weight,
     },
-    include: { category: { select: { id: true, name: true } } },
+    include: { categories: { select: { id: true, name: true } } },
   });
 
   return NextResponse.json(question, { status: 201 });

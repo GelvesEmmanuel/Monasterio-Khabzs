@@ -11,10 +11,10 @@ export async function GET(_: Request, context: IdRouteContext) {
     return jsonError("id invalido", 400);
   }
 
-  const plan = await prisma.spiritualPlan.findUnique({
+  const plan = await prisma.spiritual_plans.findUnique({
     where: { id },
     include: {
-      category: {
+      categories: {
         select: {
           id: true,
           name: true,
@@ -55,10 +55,10 @@ export async function PUT(request: Request, context: IdRouteContext) {
   }
 
   const [existingPlan, category] = await Promise.all([
-    prisma.spiritualPlan.findUnique({ where: { id } }),
+    prisma.spiritual_plans.findUnique({ where: { id } }),
     isMaintenancePlan
       ? Promise.resolve(null)
-      : prisma.category.findUnique({ where: { id: categoryId } }),
+      : prisma.categories.findUnique({ where: { id: categoryId } }),
   ]);
 
   if (!existingPlan) {
@@ -69,17 +69,17 @@ export async function PUT(request: Request, context: IdRouteContext) {
     return jsonError("categoria no encontrada", 404);
   }
 
-  const plan = await prisma.spiritualPlan.update({
+  const plan = await prisma.spiritual_plans.update({
     where: { id },
     data: {
       title,
       description: description || null,
-      categoryId: isMaintenancePlan ? null : categoryId,
-      pdfUrl,
-      coverImage: coverImage || null,
+      category_id: isMaintenancePlan ? null : categoryId,
+      pdf_url: pdfUrl,
+      cover_image: coverImage || null,
     },
     include: {
-      category: {
+      categories: {
         select: {
           id: true,
           name: true,
@@ -99,12 +99,12 @@ export async function DELETE(_: Request, context: IdRouteContext) {
     return jsonError("id invalido", 400);
   }
 
-  const existingPlan = await prisma.spiritualPlan.findUnique({ where: { id } });
+  const existingPlan = await prisma.spiritual_plans.findUnique({ where: { id } });
 
   if (!existingPlan) {
     return jsonError("plan no encontrado", 404);
   }
 
-  await prisma.spiritualPlan.delete({ where: { id } });
+  await prisma.spiritual_plans.delete({ where: { id } });
   return NextResponse.json({ ok: true, message: "plan eliminado correctamente" });
 }

@@ -3,11 +3,11 @@ import { PlansClient } from "./ui-planes-client";
 
 export default async function AdminPlanesPage() {
   const [categories, plans] = await Promise.all([
-    prisma.category.findMany({ orderBy: { name: "asc" } }),
-    prisma.spiritualPlan.findMany({
-      orderBy: { createdAt: "desc" },
+    prisma.categories.findMany({ orderBy: { name: "asc" } }),
+    prisma.spiritual_plans.findMany({
+      orderBy: { created_at: "desc" },
       include: {
-        category: {
+        categories: {
           select: {
             id: true,
             name: true,
@@ -17,5 +17,15 @@ export default async function AdminPlanesPage() {
     }),
   ]);
 
-  return <PlansClient initialCategories={categories} initialPlans={plans} />;
+  const mappedPlans = plans.map((plan) => ({
+    ...plan,
+    categoryId: plan.category_id,
+    category: plan.categories,
+    pdfUrl: plan.pdf_url,
+    coverImage: plan.cover_image,
+    createdAt: plan.created_at,
+    updatedAt: plan.updated_at,
+  }));
+
+  return <PlansClient initialCategories={categories} initialPlans={mappedPlans} />;
 }

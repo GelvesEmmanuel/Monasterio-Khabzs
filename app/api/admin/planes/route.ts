@@ -12,13 +12,13 @@ export async function GET(request: Request) {
     return jsonError("categoryId invalido", 400);
   }
 
-  const where = categoryId ? { categoryId } : undefined;
+  const where = categoryId ? { category_id: categoryId } : undefined;
 
-  const plans = await prisma.spiritualPlan.findMany({
+  const plans = await prisma.spiritual_plans.findMany({
     where,
-    orderBy: { createdAt: "desc" },
+    orderBy: { created_at: "desc" },
     include: {
-      category: {
+      categories: {
         select: {
           id: true,
           name: true,
@@ -52,23 +52,24 @@ export async function POST(request: Request) {
 
   const category = isMaintenancePlan
     ? null
-    : await prisma.category.findUnique({ where: { id: categoryId } });
+    : await prisma.categories.findUnique({ where: { id: categoryId } });
 
   if (!isMaintenancePlan && !category) {
     return jsonError("categoria no encontrada", 404);
   }
 
 
-  const plan = await prisma.spiritualPlan.create({
+  const plan = await prisma.spiritual_plans.create({
     data: {
       title,
       description: description || null,
-      categoryId: isMaintenancePlan ? null : categoryId,
-      pdfUrl,
-      coverImage: coverImage || null,
+      category_id: isMaintenancePlan ? null : categoryId,
+      pdf_url: pdfUrl,
+      cover_image: coverImage || null,
+      updated_at: new Date(),
     },
     include: {
-      category: {
+      categories: {
         select: {
           id: true,
           name: true,

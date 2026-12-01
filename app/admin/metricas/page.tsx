@@ -20,44 +20,44 @@ function getTopScore(scoresJson: unknown): number | null {
 export default async function AdminMetricasPage() {
   const [feedbackRows, feedbackAggregate, recommendationRows, completedSessions] =
     await Promise.all([
-      prisma.recommendationFeedback.findMany({
-        orderBy: { createdAt: "desc" },
+      prisma.recommendation_feedbacks.findMany({
+        orderBy: { created_at: "desc" },
         include: {
-          session: { select: { id: true, userName: true } },
-          recommendation: {
+          sessions: { select: { id: true, user_name: true } },
+          recommendations: {
             include: {
-              category: { select: { name: true } },
-              spiritualPlan: { select: { title: true } },
+                  categories: { select: { name: true } },
+              spiritual_plans: { select: { title: true } },
             },
           },
         },
       }),
-      prisma.recommendationFeedback.aggregate({
-        _avg: { alignmentScore: true },
+      prisma.recommendation_feedbacks.aggregate({
+        _avg: { alignment_score: true },
         _count: { _all: true },
       }),
-      prisma.recommendation.findMany({
-        select: { scoresJson: true },
+      prisma.recommendations.findMany({
+        select: { scores_json: true },
       }),
-      prisma.session.count({ where: { status: "COMPLETED" } }),
+      prisma.sessions.count({ where: { status: "COMPLETED" } }),
     ]);
 
   const totalRecommendations = recommendationRows.length;
   const totalFeedback = feedbackAggregate._count._all;
-  const averageAlignment = feedbackAggregate._avg.alignmentScore ?? 0;
+  const averageAlignment = feedbackAggregate._avg.alignment_score ?? 0;
   const responseRate =
     totalRecommendations > 0 ? (totalFeedback / totalRecommendations) * 100 : 0;
 
   const distribution = new Map<string, number>();
   for (const row of feedbackRows) {
     distribution.set(
-      row.alignmentChoice,
-      (distribution.get(row.alignmentChoice) ?? 0) + 1,
+      row.alignment_choice,
+      (distribution.get(row.alignment_choice) ?? 0) + 1,
     );
   }
 
   const topScores = recommendationRows
-    .map((row) => getTopScore(row.scoresJson))
+    .map((row) => getTopScore(row.scores_json))
     .filter((value): value is number => value !== null);
   const averageTopScore =
     topScores.length > 0
@@ -206,16 +206,16 @@ export default async function AdminMetricasPage() {
               <tbody>
                 {feedbackRows.slice(0, 20).map((row) => (
                   <tr key={row.id}>
-                    <td>{row.session.userName}</td>
-                    <td>{row.recommendation.spiritualPlan.title}</td>
-                    <td>{row.recommendation.category.name}</td>
-                    <td>{alignmentLabels[row.alignmentChoice]}</td>
-                    <td>{row.alignmentScore} / 4</td>
+                    <td>{row.sessions.user_name}</td>
+                    <td>{row.recommendations.spiritual_plans.title}</td>
+                    <td>{row.recommendations.categories.name}</td>
+                    <td>{alignmentLabels[row.alignment_choice]}</td>
+                    <td>{row.alignment_score} / 4</td>
                     <td>
                       {new Intl.DateTimeFormat("es-CO", {
                         dateStyle: "medium",
                         timeStyle: "short",
-                      }).format(row.createdAt)}
+                      }).format(row.created_at)}
                     </td>
                   </tr>
                 ))}

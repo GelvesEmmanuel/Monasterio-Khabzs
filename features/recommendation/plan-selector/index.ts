@@ -16,10 +16,26 @@ export type ResolvedPlanResult = {
   message: string;
 };
 
+function toSelectedPlanDetails(plan: {
+  id: number;
+  title: string;
+  description: string | null;
+  pdf_url: string;
+  category_id: number | null;
+}): SelectedPlanDetails {
+  return {
+    id: plan.id,
+    title: plan.title,
+    description: plan.description,
+    pdfUrl: plan.pdf_url,
+    categoryId: plan.category_id,
+  };
+}
+
 export async function selectPlanByDecision(decision: DecisionResult): Promise<ResolvedPlanResult> {
   if (decision.type === "PLAN_MANTENIMIENTO_GENERAL") {
-    const maintenancePlan = await prisma.spiritualPlan.findFirst({
-      where: { categoryId: null },
+    const maintenancePlan = await prisma.spiritual_plans.findFirst({
+      where: { category_id: null },
       orderBy: { id: "asc" },
     });
 
@@ -29,14 +45,14 @@ export async function selectPlanByDecision(decision: DecisionResult): Promise<Re
 
     return {
       decisionType: decision.type,
-      primaryPlan: maintenancePlan,
+      primaryPlan: toSelectedPlanDetails(maintenancePlan),
       secondaryPlan: null,
       message: decision.message,
     };
   }
 
-  const primaryPlan = await prisma.spiritualPlan.findFirst({
-    where: { categoryId: decision.primaryCategoryId },
+  const primaryPlan = await prisma.spiritual_plans.findFirst({
+    where: { category_id: decision.primaryCategoryId },
     orderBy: { id: "asc" },
   });
 
@@ -49,8 +65,8 @@ export async function selectPlanByDecision(decision: DecisionResult): Promise<Re
       throw new Error("La decisión de plan híbrido no incluye una categoría secundaria.");
     }
 
-    const secondaryPlan = await prisma.spiritualPlan.findFirst({
-      where: { categoryId: decision.secondaryCategoryId },
+    const secondaryPlan = await prisma.spiritual_plans.findFirst({
+      where: { category_id: decision.secondaryCategoryId },
       orderBy: { id: "asc" },
     });
 
@@ -60,15 +76,15 @@ export async function selectPlanByDecision(decision: DecisionResult): Promise<Re
 
     return {
       decisionType: decision.type,
-      primaryPlan,
-      secondaryPlan,
+      primaryPlan: toSelectedPlanDetails(primaryPlan),
+      secondaryPlan: secondaryPlan ? toSelectedPlanDetails(secondaryPlan) : null,
       message: decision.message,
     };
   }
 
   return {
     decisionType: decision.type,
-    primaryPlan,
+    primaryPlan: toSelectedPlanDetails(primaryPlan),
     secondaryPlan: null,
     message: decision.message,
   };
