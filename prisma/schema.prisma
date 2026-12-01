@@ -7,165 +7,137 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Admin {
-  id        String   @id @default(cuid()) // Recomendado cuid() para facilitar migración
-  email     String   @unique
-  password  String // Aquí guardaremos el hash de bcrypt
+model admin {
+  id        String     @id
+  username  String     @unique(map: "Admin_username_key")
+  password  String
   name      String?
-  role      Role     @default(ADMIN)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  role      admin_role @default(ADMIN)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime
 }
 
-enum Role {
-  ADMIN
-  USER // Por si en el futuro alguien más ayuda a subir planes
+model categories {
+  id              Int               @id @default(autoincrement())
+  name            String
+  description     String            @db.Text
+  questions       questions[]
+  recommendations recommendations[]
+  spiritual_plans spiritual_plans[]
 }
 
-model Category {
+model options {
   id             Int              @id @default(autoincrement())
-  name           String
-  description    String           @db.Text
-  questions      Question[]
-  spiritualPlans SpiritualPlan[]
-  Recommendation Recommendation[]
+  question_id    Int
+  text           String
+  ordinal_value  Int
+  questions      questions        @relation(fields: [question_id], references: [id], onDelete: Cascade)
+  user_responses user_responses[]
 
-  @@map("categories")
+  @@index([question_id])
 }
 
-model Question {
-  id         Int    @id @default(autoincrement())
-  categoryId Int    @map("category_id")
-  text       String @db.Text
-  order      Int
-  weight     Float  @default(1.0) // El peso ahora es de la pregunta
+model questions {
+  id          Int        @id @default(autoincrement())
+  text        String     @db.Text
+  order       Int
+  category_id Int
+  weight      Float      @default(1)
+  options     options[]
+  categories  categories @relation(fields: [category_id], references: [id], onDelete: Cascade)
 
-  category Category       @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  options  AnswerOption[]
-
-  @@index([categoryId])
-  @@map("questions")
+  @@index([category_id])
 }
 
-model AnswerOption {
-  id           Int    @id @default(autoincrement())
-  questionId   Int    @map("question_id")
-  text         String
-  ordinalValue Int    @map("ordinal_value") // El 1 a 5 de la escala Likert
+model recommendation_feedbacks {
+  id                String                                    @id
+  recommendation_id String                                    @unique
+  session_id        String                                    @unique
+  alignment_choice  recommendation_feedbacks_alignment_choice
+  alignment_score   Int
+  reason_tag        String?                                   @db.VarChar(100)
+  comment           String?                                   @db.Text
+  created_at        DateTime                                  @default(now())
+  updated_at        DateTime
+  recommendations   recommendations                           @relation(fields: [recommendation_id], references: [id], onDelete: Cascade)
+  sessions          sessions                                  @relation(fields: [session_id], references: [id], onDelete: Cascade)
 
-  question     Question       @relation(fields: [questionId], references: [id], onDelete: Cascade)
-  UserResponse UserResponse[]
-
-  @@index([questionId])
-  @@map("options")
+  @@index([alignment_choice])
+  @@index([alignment_score])
 }
 
-model SpiritualPlan {
-  id         Int  @id @default(autoincrement())
-  categoryId Int? @map("category_id")
+model recommendations {
+  id                       String                    @id
+  session_id               String                    @unique
+  category_id              Int
+  spiritual_plan_id        Int
+  scores_json              Json
+  ai_feedback              String                    @db.Text
+  created_at               DateTime                  @default(now())
+  code                     String                    @unique
+  user_comment             String?                   @db.Text
+  user_rating              Int?
+  recommendation_feedbacks recommendation_feedbacks?
+  categories               categories                @relation(fields: [category_id], references: [id], onDelete: Cascade)
+  sessions                 sessions                  @relation(fields: [session_id], references: [id], onDelete: Cascade)
+  spiritual_plans          spiritual_plans           @relation(fields: [spiritual_plan_id], references: [id], onDelete: Cascade)
 
-  title       String
-  description String? @db.Text
-
-  pdfUrl     String  @map("pdf_url")
-  coverImage String? @map("cover_image")
-
-  category Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-
-  createdAt      DateTime         @default(now()) @map("created_at")
-  updatedAt      DateTime         @updatedAt @map("updated_at")
-  Recommendation Recommendation[]
-
-  @@index([categoryId])
-  @@map("spiritual_plans")
+  @@index([category_id], map: "recommendations_category_id_fkey")
+  @@index([spiritual_plan_id], map: "recommendations_spiritual_plan_id_fkey")
 }
 
-enum SessionStatus {
+model sessions {
+  id                       String                    @id
+  user_name                String
+  status                   sessions_status
+  created_at               DateTime                  @default(now())
+  updated_at               DateTime
+  recommendation_feedbacks recommendation_feedbacks?
+  recommendations          recommendations?
+  user_responses           user_responses[]
+}
+
+model spiritual_plans {
+  id              Int               @id @default(autoincrement())
+  category_id     Int?
+  title           String
+  description     String?           @db.Text
+  pdf_url         String
+  cover_image     String?
+  created_at      DateTime          @default(now())
+  updated_at      DateTime
+  recommendations recommendations[]
+  categories      categories?       @relation(fields: [category_id], references: [id], onDelete: Cascade)
+
+  @@index([category_id])
+}
+
+model user_responses {
+  id         Int      @id @default(autoincrement())
+  session_id String
+  option_id  Int
+  created_at DateTime @default(now())
+  options    options  @relation(fields: [option_id], references: [id], onDelete: Cascade)
+  sessions   sessions @relation(fields: [session_id], references: [id], onDelete: Cascade)
+
+  @@index([option_id])
+  @@index([session_id])
+}
+
+enum sessions_status {
   STARTED
   IN_PROGRESS
   COMPLETED
 }
 
-model Session {
-  id String @id @default(uuid())
-
-  userName String @map("user_name")
-
-  status SessionStatus
-
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  responses      UserResponse[]
-  recommendation Recommendation?
-  feedback       RecommendationFeedback?
-
-  @@map("sessions")
-}
-
-model UserResponse {
-  id Int @id @default(autoincrement())
-
-  sessionId String @map("session_id")
-  optionId  Int    @map("option_id")
-
-  session Session      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  option  AnswerOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime @default(now()) @map("created_at")
-
-  @@index([sessionId])
-  @@index([optionId])
-  @@map("user_responses")
-}
-
-model Recommendation {
-  id              String @id @default(uuid())
-  code            String @unique @map("code")
-  sessionId       String @unique @map("session_id")
-  categoryId      Int    @map("category_id")
-  spiritualPlanId Int    @map("spiritual_plan_id")
-
-  scoresJson Json   @map("scores_json")
-  aiFeedback String @map("ai_feedback") @db.Text
-
-  userRating  Int?    @map("user_rating")
-  userComment String? @map("user_comment") @db.Text
-
-  session       Session                 @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  category      Category                @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  spiritualPlan SpiritualPlan           @relation(fields: [spiritualPlanId], references: [id], onDelete: Cascade)
-  feedback      RecommendationFeedback?
-
-  createdAt DateTime @default(now()) @map("created_at")
-
-  @@map("recommendations")
-}
-
-enum PlanAlignmentChoice {
+enum recommendation_feedbacks_alignment_choice {
   VERY_ALIGNED
   SOMEWHAT_ALIGNED
   LOW_ALIGNMENT
   NOT_ALIGNED
 }
 
-model RecommendationFeedback {
-  id               String @id @default(uuid())
-  recommendationId String @unique @map("recommendation_id")
-  sessionId        String @unique @map("session_id")
-
-  alignmentChoice PlanAlignmentChoice @map("alignment_choice")
-  alignmentScore  Int                 @map("alignment_score")
-  reasonTag       String?             @map("reason_tag") @db.VarChar(100)
-  comment         String?             @db.Text
-
-  recommendation Recommendation @relation(fields: [recommendationId], references: [id], onDelete: Cascade)
-  session        Session        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  @@index([alignmentChoice])
-  @@index([alignmentScore])
-  @@map("recommendation_feedbacks")
+enum admin_role {
+  ADMIN
+  USER
 }

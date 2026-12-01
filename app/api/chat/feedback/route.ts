@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/infrastructure/db/prisma/client";
 import { jsonError, readJsonBody } from "@/lib/api-kit";
+import { randomUUID } from "crypto";
 
 type FeedbackPayload = {
   sessionId: string;
@@ -32,8 +33,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const recommendation = await prisma.recommendation.findFirst({
-      where: { id: recommendationId, sessionId },
+    const recommendation = await prisma.recommendations.findFirst({
+      where: { id: recommendationId, session_id: sessionId },
       select: { id: true },
     });
 
@@ -49,23 +50,25 @@ export async function POST(request: Request) {
       ? score
       : alignmentScores[alignmentChoice];
 
-    const feedback = await prisma.recommendationFeedback.upsert({
-      where: { sessionId },
+    const feedback = await prisma.recommendation_feedbacks.upsert({
+      where: { session_id: sessionId },
       update: {
-        recommendationId,
-        alignmentChoice,
-        alignmentScore: validatedScore,
+        recommendation_id: recommendationId,
+        alignment_choice: alignmentChoice,
+        alignment_score: validatedScore,
       },
       create: {
-        recommendationId,
-        sessionId,
-        alignmentChoice,
-        alignmentScore: validatedScore,
+        id: randomUUID(),
+        recommendation_id: recommendationId,
+        session_id: sessionId,
+        alignment_choice: alignmentChoice,
+        alignment_score: validatedScore,
+        updated_at: new Date(),
       },
       select: {
         id: true,
-        alignmentChoice: true,
-        alignmentScore: true,
+        alignment_choice: true,
+        alignment_score: true,
       },
     });
 

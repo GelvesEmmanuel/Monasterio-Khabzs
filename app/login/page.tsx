@@ -9,7 +9,7 @@ import Navbar from "@/components/navbar/navbar";
 export default function AdminLoginPage() {
   const router = useRouter();
 
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +28,7 @@ export default function AdminLoginPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          email,
+          username,
           password,
         }),
       });
@@ -123,19 +123,19 @@ export default function AdminLoginPage() {
             </p>
           </div>
 
-          {/* Correo */}
+          {/* Usuario */}
           <div className="mb-5">
             <label className="mb-2 block text-sm font-medium">
-              Correo
+              Usuario
             </label>
 
             <input
-              type="email"
+              type="text"
               required
-              placeholder="correo@ejemplo.com"
-              value={email}
+              placeholder="nombre de usuario"
+              value={username}
               onChange={(event) =>
-                setEmail(event.target.value)
+                setUsername(event.target.value)
               }
               className="admin-input w-full rounded-xl px-4 py-3"
             />

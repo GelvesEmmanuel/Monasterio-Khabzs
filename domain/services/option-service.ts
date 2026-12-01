@@ -19,17 +19,17 @@ export async function getOptionsByFilter(request: Request) {
   }
 
   const where = {
-    ...(questionId ? { questionId } : {}),
-    ...(categoryId ? { question: { categoryId } } : {}),
+    ...(questionId ? { question_id: questionId } : {}),
+    ...(categoryId ? { questions: { category_id: categoryId } } : {}),
   };
 
-  return prisma.answerOption.findMany({
+  return prisma.options.findMany({
     where,
     orderBy: [{ id: "desc" }],
     include: {
-      question: {
+      questions: {
         include: {
-          category: {
+          categories: {
             select: {
               id: true,
               name: true,

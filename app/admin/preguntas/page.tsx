@@ -3,11 +3,11 @@ import { PreguntasClient } from "./ui-preguntas-client";
 
 export default async function AdminPreguntasPage() {
   const [categories, questions] = await Promise.all([
-    prisma.category.findMany({ orderBy: { name: "asc" } }),
-    prisma.question.findMany({
+    prisma.categories.findMany({ orderBy: { name: "asc" } }),
+    prisma.questions.findMany({
       orderBy: [{ order: "asc" }, { id: "desc" }],
       include: {
-        category: {
+        categories: {
           select: {
             id: true,
             name: true,
@@ -18,6 +18,17 @@ export default async function AdminPreguntasPage() {
     }),
   ]);
 
-  return <PreguntasClient initialCategories={categories} initialQuestions={questions} />;
+  const mappedQuestions = questions.map((question) => ({
+    ...question,
+    categoryId: question.category_id,
+    category: question.categories,
+    options: question.options.map((option) => ({
+      ...option,
+      questionId: option.question_id,
+      ordinalValue: option.ordinal_value,
+    })),
+  }));
+
+  return <PreguntasClient initialCategories={categories} initialQuestions={mappedQuestions} />;
 }
  

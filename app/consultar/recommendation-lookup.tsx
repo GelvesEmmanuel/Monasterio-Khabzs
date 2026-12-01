@@ -51,7 +51,6 @@ export function RecommendationLookup() {
       setLoading(false);
     }
   }
-
   return (
     <div className="space-y-6">
       <form onSubmit={onSubmit} className="admin-card flex flex-col gap-4 p-6 sm:flex-row">
@@ -87,7 +86,7 @@ export function RecommendationLookup() {
               Código {result.code}
             </p>
             <h2 className="text-2xl font-semibold" style={{ color: "var(--primary)" }}>
-              {result.category.name}
+              {result.category.name ?? "Sin categoria"}
             </h2>
             {result.scoresJson.message ? (
               <p className="text-sm leading-relaxed" style={{ color: "var(--muted-foreground)" }}>

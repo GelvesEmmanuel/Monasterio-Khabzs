@@ -4,7 +4,7 @@ const ADMIN_AUTH_COOKIE = "admin_token";
 
 type AdminTokenPayload = {
   sub: string;
-  email: string;
+  username: string;
   role: "ADMIN" | "USER";
 };
 

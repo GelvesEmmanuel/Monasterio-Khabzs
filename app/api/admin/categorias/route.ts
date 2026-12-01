@@ -4,7 +4,7 @@ import { jsonError, readJsonBody } from "@/lib/api-kit";
 import type { CategoryPayload } from "@/types/category";
 
 export async function GET() {
-  const categories = await prisma.category.findMany({
+  const categories = await prisma.categories.findMany({
     orderBy: { id: "desc" },
   });
 
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     return jsonError("name y description son obligatorios", 400);
   }
 
-  const category = await prisma.category.create({
+  const category = await prisma.categories.create({
     data: {
       name,
       description,

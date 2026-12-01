@@ -6,6 +6,21 @@ type RecommendationRouteContext = {
   params: Promise<{ code: string }>;
 };
 
+function parseScoresJson(raw: unknown): Record<string, unknown> | null {
+  if (!raw) return null;
+  if (typeof raw === "string") {
+    try {
+      return JSON.parse(raw) as Record<string, unknown>;
+    } catch {
+      return null;
+    }
+  }
+  if (typeof raw === "object") {
+    return raw as Record<string, unknown>;
+  }
+  return null;
+}
+
 export async function GET(_: Request, context: RecommendationRouteContext) {
   const { code: rawCode } = await context.params;
   const code = rawCode.trim().toUpperCase();
@@ -18,15 +33,15 @@ export async function GET(_: Request, context: RecommendationRouteContext) {
     where: { code },
     select: {
       code: true,
-      createdAt: true,
-      category: {
+      created_at: true,
+      categories: {
         select: { id: true, name: true },
       },
-      spiritualPlan: {
-        select: { id: true, title: true, description: true, pdfUrl: true },
+      spiritual_plans: {
+        select: { id: true, title: true, description: true, pdf_url: true },
       },
-      scoresJson: true,
-      aiFeedback: true,
+      scores_json: true,
+      ai_feedback: true,
     },
   });
 
@@ -34,5 +49,19 @@ export async function GET(_: Request, context: RecommendationRouteContext) {
     return jsonError("No encontramos una recomendación con ese código", 404);
   }
 
-  return NextResponse.json(recommendation);
+  return NextResponse.json({
+    code: recommendation.code,
+    createdAt: recommendation.created_at,
+    category: recommendation.categories ?? null,
+    spiritualPlan: recommendation.spiritual_plans
+      ? {
+          id: recommendation.spiritual_plans.id,
+          title: recommendation.spiritual_plans.title,
+          description: recommendation.spiritual_plans.description,
+          pdfUrl: recommendation.spiritual_plans.pdf_url,
+        }
+      : null,
+    scoresJson: parseScoresJson(recommendation.scores_json),
+    aiFeedback: recommendation.ai_feedback,
+  });
 }

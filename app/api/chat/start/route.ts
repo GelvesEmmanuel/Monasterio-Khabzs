@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/infrastructure/db/prisma/client";
 import { jsonError, readJsonBody } from "@/lib/api-kit";
+import { randomUUID } from "crypto";
 
 type StartPayload = {
   userName: string;
@@ -14,17 +15,19 @@ export async function POST(request: Request) {
     return jsonError("userName es obligatorio", 400);
   }
 
-  const session = await prisma.session.create({
+  const session = await prisma.sessions.create({
     data: {
-      userName,
+      id: randomUUID(),
+      user_name: userName,
       status: "STARTED",
+      updated_at: new Date(),
     },
   });
 
   return NextResponse.json(
     {
       sessionId: session.id,
-      userName: session.userName,
+      userName: session.user_name,
       status: session.status,
     },
     { status: 201 },

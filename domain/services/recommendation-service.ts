@@ -5,25 +5,26 @@ import { resolveRecommendationDecision } from "@/features/recommendation/tiebrea
 import { selectPlanByDecision } from "@/features/recommendation/plan-selector";
 import { generateRecommendationCode } from "@/features/recommendation/code-generator";
 import type { StoredRecommendationScores } from "@/features/recommendation/types";
+import { randomUUID } from "crypto";
 
 export async function buildSessionRecommendation(sessionId: string) {
-  const session = await prisma.session.findUnique({ where: { id: sessionId } });
+  const session = await prisma.sessions.findUnique({ where: { id: sessionId } });
   if (!session) {
     throw new Error("Sesión no encontrada");
   }
-  const rawResponses = await prisma.userResponse.findMany({
-    where: { sessionId },
+  const rawResponses = await prisma.user_responses.findMany({
+    where: { session_id: sessionId },
     include: {
-      option: {
+      options: {
         include: {
-          question: {
+          questions: {
             select: {
               id: true,
               order: true,
               text: true,
-              categoryId: true,
+              category_id: true,
               weight: true,
-              category: {
+              categories: {
                 select: { id: true, name: true },
               },
             },
@@ -33,8 +34,8 @@ export async function buildSessionRecommendation(sessionId: string) {
     },
   });
 
-  const questionCount = await prisma.question.count();
-  const answeredQuestionIds = new Set(rawResponses.map(({ option }) => option.questionId));
+  const questionCount = await prisma.questions.count();
+  const answeredQuestionIds = new Set(rawResponses.map(({ options }) => options.question_id));
   if (questionCount === 0) {
     throw new Error("No hay preguntas disponibles para generar una recomendación.");
   }
@@ -45,16 +46,16 @@ export async function buildSessionRecommendation(sessionId: string) {
     throw new Error("La sesión contiene más de una respuesta para la misma pregunta.");
   }
 
-  const formattedResponses: ResponseOptionWithDetails[] = rawResponses.map(({ option }) => ({
+  const formattedResponses: ResponseOptionWithDetails[] = rawResponses.map(({ options }) => ({
     option: {
-      id: option.id,
-      questionId: option.question.id,
-      questionOrder: option.question.order,
-      questionText: option.question.text,
-      categoryId: option.question.categoryId,
-      weight: option.question.weight,
-      ordinalValue: option.ordinalValue,
-      category: option.question.category,
+      id: options.id,
+      questionId: options.questions.id,
+      questionOrder: options.questions.order,
+      questionText: options.questions.text,
+      categoryId: options.questions.category_id,
+      weight: options.questions.weight,
+      ordinalValue: options.ordinal_value,
+      category: options.questions.categories,
     },
   }));
 
@@ -106,28 +107,29 @@ export async function buildSessionRecommendation(sessionId: string) {
     })),
   } satisfies StoredRecommendationScores & Prisma.InputJsonObject;
 
-  const existingRecommendation = await prisma.recommendation.findUnique({ where: { sessionId } });
+  const existingRecommendation = await prisma.recommendations.findUnique({ where: { session_id: sessionId } });
   const code = existingRecommendation?.code ?? (await generateRecommendationCode());
 
-  const recommendation = await prisma.recommendation.upsert({
-    where: { sessionId },
+  const recommendation = await prisma.recommendations.upsert({
+    where: { session_id: sessionId },
     update: {
-      categoryId: resolvedPlan.primaryPlan.categoryId ?? decisionDetails.primaryCategoryId,
-      spiritualPlanId: resolvedPlan.primaryPlan.id,
-      scoresJson,
-      aiFeedback: "Pendiente de IA",
+      category_id: resolvedPlan.primaryPlan.categoryId ?? decisionDetails.primaryCategoryId,
+      spiritual_plan_id: resolvedPlan.primaryPlan.id,
+      scores_json: scoresJson,
+      ai_feedback: "Pendiente de IA",
     },
     create: {
+      id: randomUUID(),
       code,
-      sessionId,
-      categoryId: resolvedPlan.primaryPlan.categoryId ?? decisionDetails.primaryCategoryId,
-      spiritualPlanId: resolvedPlan.primaryPlan.id,
-      scoresJson,
-      aiFeedback: "Pendiente de IA",
+      session_id: sessionId,
+      category_id: resolvedPlan.primaryPlan.categoryId ?? decisionDetails.primaryCategoryId,
+      spiritual_plan_id: resolvedPlan.primaryPlan.id,
+      scores_json: scoresJson,
+      ai_feedback: "Pendiente de IA",
     },
     include: {
-      category: { select: { id: true, name: true } },
-      spiritualPlan: { select: { id: true, title: true, description: true, pdfUrl: true } },
+      categories: { select: { id: true, name: true } },
+      spiritual_plans: { select: { id: true, title: true, description: true, pdf_url: true } },
     },
   });
 

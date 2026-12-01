@@ -11,14 +11,14 @@ export async function GET(_: Request, context: IdRouteContext) {
         return jsonError("id invalido", 400);
     }
 
-    const option = await prisma.answerOption.findUnique({
+    const option = await prisma.options.findUnique({
         where: {
             id,
         },
         include: {
-            question: {
+            questions: {
                 include: {
-                    category: {
+                    categories: {
                         select: {
                             id: true,
                             name: true,
@@ -60,8 +60,8 @@ export async function PUT(request: Request, context: IdRouteContext) {
     }
 
     const [existingOption, question] = await Promise.all([
-        prisma.answerOption.findUnique({ where: { id } }),
-        prisma.question.findUnique({ where: { id: questionId } }),
+        prisma.options.findUnique({ where: { id } }),
+        prisma.questions.findUnique({ where: { id: questionId } }),
     ]);
 
     if (!existingOption) {
@@ -72,19 +72,19 @@ export async function PUT(request: Request, context: IdRouteContext) {
         return jsonError("pregunta no encontrada", 404);
     }
 
-    const option = await prisma.answerOption.update({
+    const option = await prisma.options.update({
         where: {
             id,
         },
         data: {
             text,
-            questionId,
-            ordinalValue,
+            question_id: questionId,
+            ordinal_value: ordinalValue,
         },
         include: {
-            question: {
+            questions: {
                 include: {
-                    category: {
+                    categories: {
                         select: {
                             id: true,
                             name: true,
@@ -106,12 +106,12 @@ export async function DELETE(_: Request, context: IdRouteContext) {
         return jsonError("id invalido", 400);
     }
 
-    const existing = await prisma.answerOption.findUnique({ where: { id } });
+    const existing = await prisma.options.findUnique({ where: { id } });
 
     if (!existing) {
         return jsonError("opcion no encontrada", 404);
     }
 
-    await prisma.answerOption.delete({ where: { id } });
+    await prisma.options.delete({ where: { id } });
     return NextResponse.json({ message: "opcion eliminada" });
 }
