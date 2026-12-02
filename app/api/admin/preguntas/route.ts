@@ -6,7 +6,18 @@ import { getQuestionsByOrder } from "@/domain/services/question-service";
 
 export async function GET() {
   const questions = await getQuestionsByOrder();
-  return NextResponse.json(questions);
+  const mappedQuestions = questions.map((question) => ({
+    ...question,
+    categoryId: question.category_id,
+    category: question.categories,
+    options: question.options.map((option) => ({
+      ...option,
+      questionId: option.question_id,
+      ordinalValue: option.ordinal_value,
+    })),
+  }));
+
+  return NextResponse.json(mappedQuestions);
 }
 
 export async function POST(request: Request) {
