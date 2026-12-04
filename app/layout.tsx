@@ -13,7 +13,7 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: "Monasterio KHABSZ ",
+  title: "Tu Asistente de Planes ",
   description: "Plataforma de acompanamiento espiritual y emocional",
 };
 
