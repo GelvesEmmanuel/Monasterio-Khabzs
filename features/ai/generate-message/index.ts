@@ -14,6 +14,55 @@ export type GenerateMessageParams = {
   questionAttribution: QuestionContribution[];
 };
 
+type MaintenanceMessageParams = Pick<
+  GenerateMessageParams,
+  "userName" | "planTitle" | "planDescription"
+>;
+
+// Prompt de IA específico para el plan de mantenimiento general.
+function buildMaintenancePrompt({
+  userName,
+  planTitle,
+  planDescription,
+}: MaintenanceMessageParams): string {
+  return `Eres un guía espiritual compasivo y cercano llamado "Guía del Monasterio Khabsz".
+
+Redacta en español un mensaje cálido, breve y respetuoso para ${userName}.
+
+RESULTADO:
+- La recomendación es un plan general de mantenimiento.
+- Título del plan: ${planTitle}
+- Descripción del plan: ${planDescription ?? "No disponible"}
+
+INSTRUCCIONES:
+- Presenta el plan general como resultado, sin afirmar que se detectó una necesidad específica.
+- No menciones ni infieras categorías, áreas prioritarias, puntajes, porcentajes, preguntas o respuestas.
+- No inventes actividades ni detalles que no aparezcan en la descripción del plan.
+- Aclara que la recomendación es orientativa y que la persona decide libremente si desea seguirla.
+- Firma exactamente como "— Tu guía espiritual".
+
+Responde únicamente con el mensaje dirigido al usuario, sin introducciones ni metacomentarios.`;
+}
+
+// Plantilla de respaldo para el plan de mantenimiento general si la IA no está disponible.
+function buildMaintenanceMessage({
+  userName,
+  planTitle,
+  planDescription,
+}: MaintenanceMessageParams): string {
+  const description = planDescription?.trim()
+    ? `\n\n${planDescription.trim()}`
+    : "";
+
+  return `Hola, ${userName}. El resultado corresponde a una orientación general de mantenimiento.
+
+Se recomienda el plan "${planTitle}".${description}
+
+Esta orientación es informativa. Puedes revisarla y decidir libremente si deseas seguirla.
+
+— Tu guía espiritual`;
+}
+
 function formatScores(scores: CategoryCalculatedScore[]): string {
   return [...scores]
     .sort((a, b) => b.normalizedIndex - a.normalizedIndex)
@@ -198,11 +247,16 @@ ${closing}
 
 export async function generateAifeedback(params: GenerateMessageParams): Promise<string> {
   try {
-    const prompt = buildPrompt(params);
+    const prompt =
+      params.decision.type === "PLAN_MANTENIMIENTO_GENERAL"
+        ? buildMaintenancePrompt(params)
+        : buildPrompt(params);
     const aiMessage = await generateText(prompt);
     return aiMessage;
   } catch (error) {
     console.warn("Error al generar mensaje con IA, usando fallback:", error);
-    return buildFallbackMessage(params);
+    return params.decision.type === "PLAN_MANTENIMIENTO_GENERAL"
+      ? buildMaintenanceMessage(params)
+      : buildFallbackMessage(params);
   }
 }
