@@ -86,7 +86,9 @@ export function RecommendationLookup() {
               Código {result.code}
             </p>
             <h2 className="text-2xl font-semibold" style={{ color: "var(--primary)" }}>
-              {result.category.name ?? "Sin categoria"}
+              {result.scoresJson.decision_type === "PLAN_MANTENIMIENTO_GENERAL"
+                ? result.spiritualPlan.title
+                : result.category.name ?? "Sin categoria"}
             </h2>
             {result.scoresJson.message ? (
               <p className="text-sm leading-relaxed" style={{ color: "var(--muted-foreground)" }}>

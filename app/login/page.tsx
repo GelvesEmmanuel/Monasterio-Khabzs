@@ -1,23 +1,26 @@
 "use client";
 
-import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
+import { FormEvent, useRef, useState } from "react";
 import { Leaf } from "lucide-react";
 
 import Navbar from "@/components/navbar/navbar";
 
 export default function AdminLoginPage() {
-  const router = useRouter();
-
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (submitting.current) {
+      return;
+    }
+
+    submitting.current = true;
     setLoading(true);
     setError(null);
 
@@ -43,7 +46,7 @@ export default function AdminLoginPage() {
         );
       }
 
-      router.replace("/admin");
+      window.location.replace("/admin");
     } catch (submitError) {
       setError(
         submitError instanceof Error
@@ -51,6 +54,7 @@ export default function AdminLoginPage() {
           : "No se pudo iniciar sesión"
       );
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   }
